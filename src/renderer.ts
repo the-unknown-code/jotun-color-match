@@ -11,7 +11,7 @@ const lerp3 = (a: V3, b: V3, t: number): V3 => [lerp(a[0], b[0], t), lerp(a[1], 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 
-export const SCENE = { RO: 1, RI: 0.94, CH: 1.4, YB: 0.5, CAP: 12, NOZ_Y: 2.05 };
+export const SCENE = { RO: 1, RI: 0.94, CH: 2.1, YB: 1.3, CAP: 12, NOZ_Y: 2.75 };
 const LV = 0.036; // mean paint level per unit (10 ml)
 const NOZ_X = [-0.5, -0.25, 0, 0.25, 0.5], NOZ_Z = -0.26;
 const N = 128, SUB = 10, STEP = 1 / 60;
@@ -111,19 +111,23 @@ export class Renderer {
   /** Brand artwork for the tin's printed label. */
   setBrand(emblem: HTMLImageElement, word: HTMLImageElement) { this.brand = { emblem, word }; this.drawLabel(); }
   drawLabel() {
-    // The canvas wraps once around the tin: 4096 px = circumference (2π), 912 px = height (1.4),
-    // so one pixel is square on the can. The front of the tin is the canvas centre.
-    const W = 4096, Hh = 912, c = document.createElement('canvas'); c.width = W; c.height = Hh;
+    // The canvas wraps once around the pail: 4096 px = mean circumference, 1408 px = height (2.1),
+    // so one pixel is roughly square on the can. The front of the pail is the canvas centre.
+    const W = 4096, Hh = 1408, c = document.createElement('canvas'); c.width = W; c.height = Hh;
     const x = c.getContext('2d')!;
-    const ring = 22;
-    x.fillStyle = '#f0ab00'; x.fillRect(0, 0, W, Hh);
-    x.fillStyle = '#d52b1e'; x.fillRect(0, 0, W, Hh * 0.3);
-    x.clearRect(0, 0, W, ring); x.clearRect(0, Hh - ring, W, ring);           // bare metal rings
-    x.strokeStyle = 'rgba(255,255,255,.95)'; x.lineWidth = 4;
-    x.strokeRect(W / 2 - 380, Hh * 0.21, 760, Hh * 0.74);                      // thin white frame
+    const top = 26, foot = 30, redEnd = Hh * 0.37;
+    const yg = x.createLinearGradient(0, redEnd, 0, Hh);                     // warm yellow body
+    yg.addColorStop(0, '#f6b400'); yg.addColorStop(1, '#ef9f00');
+    x.fillStyle = yg; x.fillRect(0, 0, W, Hh);
+    const rg = x.createLinearGradient(0, 0, 0, redEnd);                       // red shoulder
+    rg.addColorStop(0, '#e1251b'); rg.addColorStop(1, '#d41f1a');
+    x.fillStyle = rg; x.fillRect(0, 0, W, redEnd);
+    x.fillStyle = 'rgba(0,0,0,.10)';                                          // soft shading in the pressed beads
+    for (const v of [0.045, 0.14, 0.215]) x.fillRect(0, Hh * v - 6, W, 12);
+    x.clearRect(0, 0, W, top); x.clearRect(0, Hh - foot, W, foot);            // bare tin at the rim and foot
     const { emblem, word } = this.brand;
-    if (emblem) { const h = Hh * 0.4, w = (h * emblem.width) / emblem.height; x.drawImage(emblem, W / 2 - w / 2, Hh * 0.27, w, h); }
-    if (word) { const w = 620, h = (w * word.height) / word.width; x.drawImage(word, W / 2 - w / 2, Hh * 0.72, w, h); }
+    if (emblem) { const h = Hh * 0.36, w = (h * emblem.width) / emblem.height; x.drawImage(emblem, W / 2 - w / 2, Hh * 0.4, w, h); }
+    if (word) { const w = 1000, h = (w * word.height) / word.width; x.drawImage(word, W / 2 - w / 2, Hh * 0.77, w, h); }
     const gl = this.gl; if (!gl) return;
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.label);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
@@ -279,8 +283,8 @@ export class Renderer {
     // camera
     const fw = this.view.w || this.cssW, fh = this.view.h || this.cssH;
     const asp = fw / Math.max(1, fh), t = ease(clamp01(this.camT));
-    const eye = lerp3([0, 4.3, 3.35], [0, 5.4, 0.36], t), tgt = lerp3([0, 1.1, -0.1], [0, 0.8, 0], t);
-    let tan = lerp(0.36, 0.3, t);
+    const eye = lerp3([0, 5.4, 4.6], [0, 7.0, 0.4], t), tgt = lerp3([0, 1.55, -0.1], [0, 1.6, 0], t);
+    let tan = lerp(0.32, 0.3, t);
     tan = Math.max(tan, lerp(0.35, 0.31, t) / asp) * (this.cssH / Math.max(1, fh));
     this.eye = eye; this.fw = norm(sub(tgt, eye)); this.rt = norm(cross(this.fw, [0, 1, 0])); this.up = cross(this.rt, this.fw); this.tan = tan;
   }

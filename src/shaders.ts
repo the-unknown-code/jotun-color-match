@@ -123,7 +123,7 @@ uniform float uKS[80]; uniform vec3 uSW[16]; uniform float uStr[5];
 uniform vec3 uPigC[5];
 uniform vec3 uBg;
 
-const float RO = 1., RI = .94, CH = 1.4, YB = .5;
+const float RO = 1., RI = .94, CH = 2.1, YB = 1.3, RB = .9; // pail: radius RB at the base, RO at the top
 const vec3 LD = vec3(-0.4767, 0.8344, -0.2765); // towards the key light
 const mat3 X2R = mat3(3.2406, -.9689, .0557, -1.5372, 1.8758, -.204, -.4986, .0415, 1.057);
 
@@ -201,8 +201,11 @@ void main(){
   float T = 1e9; int id = 0; vec3 n = vec3(0, 1, 0); float aux = 0.;
 
   if(rd.y < 0.){ T = -ro.y / rd.y; id = 1; }
-  vec2 t2 = cyl(ro, rd, cc, RO);
-  if(t2.x > 0. && t2.x < T){ float y = ro.y + rd.y * t2.x; if(y > 0. && y < CH){ T = t2.x; id = 2; } }
+  { // tapered pail wall: r(y) = RB + (RO - RB) * y / CH
+    float k = (RO - RB) / CH; vec2 oc = ro.xz - cc; float rr = RB + k * ro.y;
+    float A = dot(rd.xz, rd.xz) - k * k * rd.y * rd.y, B = dot(oc, rd.xz) - k * rd.y * rr, C = dot(oc, oc) - rr * rr, h = B * B - A * C;
+    if(h > 0.){ float t = (-B - sqrt(h)) / A, y = ro.y + rd.y * t; if(t > 0. && t < T && y > 0. && y < CH){ T = t; id = 2; } }
+  }
 
   float tTop = (CH - ro.y) / rd.y; bool open = false;
   if(rd.y < 0. && tTop > 0. && tTop < T){
@@ -233,7 +236,7 @@ void main(){
   }
 
   // dispenser head, nozzles and caps
-  float hy = 2.35 + uHeadY;
+  float hy = CH + .95 + uHeadY;
   vec3 bn; float tb = box(ro - vec3(0., hy + .15, -.26), rd, vec3(.74, .15, .18), bn);
   if(tb > 0. && tb < T){ T = tb; id = 7; n = bn; }
   for(int i = 0; i < 5; i++){
@@ -276,17 +279,17 @@ void main(){
   }
   // wire bail handle resting behind the tin, and its two lugs
   if(length(cross(rd, vec3(uCanX, CH, 0.) - ro)) < 1.3){
-    vec3 pa = vec3(uCanX + 1.04, CH - .12, 0.);
+    vec3 pa = vec3(uCanX + 1.05, CH - .2, 0.);
     for(int i = 1; i <= 12; i++){
       float th = 3.14159 * float(i) / 12.;
-      vec3 pb = vec3(uCanX + 1.04 * cos(th), CH - .12 + .2 * sin(th), -1.04 * sin(th));
+      vec3 pb = vec3(uCanX + 1.05 * cos(th), CH - .2 + .14 * sin(th), -1.05 * sin(th));
       float t = capsule(ro, rd, pa, pb, .013);
       if(t > 0. && t < T){ T = t; id = 8; vec3 pp = ro + rd * t - pa, ba = pb - pa; n = normalize(pp - clamp(dot(pp, ba) / dot(ba, ba), 0., 1.) * ba); }
       pa = pb;
     }
     for(int s = -1; s <= 1; s += 2){
-      vec3 c = vec3(uCanX + float(s) * 1.0, CH - .12, 0.);
-      float t = sph(ro, rd, c, .06);
+      vec3 c = vec3(uCanX + float(s) * 1.0, CH - .2, 0.);
+      float t = sph(ro, rd, c, .055);
       if(t > 0. && t < T){ T = t; id = 13; n = normalize(ro + rd * t - c); }
     }
   }
@@ -300,21 +303,30 @@ void main(){
   vec3 p = ro + rd * T, col = uBg;
   vec2 q = p.xz - cc; float rq = length(q);
   if(id == 1){
-    float sh = smoothstep(RO * .55, RO * 1.6, length(q + LD.xz / LD.y * CH * .45));
+    float sh = smoothstep(RO * .55, RO * 1.7, length(q + LD.xz / LD.y * CH * .35));
     float ao = smoothstep(RO - .02, RO + .4, rq);
     col = uBg * mix(.74, 1., sh) * mix(.82, 1., ao);
   } else if(id == 2){
-    n = vec3(q.x, 0., q.y) / RO;
+    float k = (RO - RB) / CH, rr = RB + k * p.y;
+    vec3 nr = normalize(vec3(q.x, -k * rr, q.y));
+    // rolled stiffening beads pressed into the red band, and one at the foot
+    float db = 0.;
+    for(int i = 0; i < 4; i++){
+      float c = CH * (i == 0 ? .955 : i == 1 ? .86 : i == 2 ? .785 : .02), w = i == 3 ? .02 : .022;
+      float d = (p.y - c) / w; db += -2. * d / w * exp(-d * d) * (i == 3 ? .006 : .009);
+    }
+    n = normalize(nr - vec3(0, db, 0));
     vec3 r = reflect(rd, n);
-    vec3 metal = env(r) * vec3(.85, .86, .89);
-    vec4 lab = texture(uLabel, vec2(atan(n.x, n.z) / 6.2832 + .5, 1. - p.y / CH));
+    vec3 metal = env(r) * vec3(.86, .87, .9);
+    vec4 lab = texture(uLabel, vec2(atan(q.x, q.y) / 6.2832 + .5, 1. - p.y / CH));
     float fr = .05 + .95 * pow(1. - max(dot(n, -rd), 0.), 5.);
-    vec3 paint = lab.rgb * (.74 + .34 * max(dot(n, LD), 0.) + .12 * n.z) + fr * env(r) * .7 + 1.2 * pow(max(dot(r, LD), 0.), 60.);
+    vec3 paint = lab.rgb * (.7 + .3 * max(dot(n, LD), 0.) + .2 * max(dot(n, -rd), 0.)) + fr * env(r) * .8
+               + 1.3 * pow(max(dot(r, LD), 0.), 50.) + .35 * smoothstep(.9, .99, dot(r, normalize(vec3(.75, .5, .45))));
     col = mix(metal, paint, lab.a);
   } else if(id == 3){
     float s = clamp((rq - (RO + RI) * .5) / ((RO - RI) * .5 + .012), -1., 1.);
     n = normalize(vec3(q.x / rq * s, sqrt(1. - s * s), q.y / rq * s));
-    col = env(reflect(rd, n)) * vec3(1., .84, .52);
+    col = env(reflect(rd, n)) * vec3(.93, .94, .96);
   } else if(id == 4){
     n = -vec3(q.x, 0., q.y) / rq;
     float lit = openTo(p, LD, .06);

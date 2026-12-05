@@ -28,7 +28,8 @@ const untilMidnight = () => { const n = new Date(), m = new Date(n); m.setHours(
 const fmtMl = (u: number) => { const v = u * UNIT_ML; return (v < 10 && Math.round(v * 10) % 10 ? v.toFixed(1) : Math.round(v)) + ' ml'; };
 
 type Phase = 'pour' | 'mixing' | 'result' | 'done';
-const G = { mode: 'daily' as 'daily' | 'practice', key: dayKey(), round: 0, target: null as Target | null, amt: [0, 0, 0, 0, 0], phase: 'pour' as Phase, tipShown: false };
+// Daily mode is switched off for now: everyone plays Practice.
+const G = { mode: 'practice' as 'daily' | 'practice', key: dayKey(), round: 0, target: null as Target | null, amt: [0, 0, 0, 0, 0], phase: 'pour' as Phase, tipShown: false };
 const vol = () => G.amt.reduce((a, b) => a + b, 0);
 
 const sound = new Sound(), hap = new Haptics();
@@ -103,10 +104,8 @@ function newRound(animateCan = false) {
 function setMode(m: 'daily' | 'practice') {
   if (G.phase === 'mixing') return;
   endPour(); G.mode = m;
-  $('#tDaily').setAttribute('aria-selected', String(m === 'daily')); $('#tPrac').setAttribute('aria-selected', String(m === 'practice'));
   newRound();
 }
-$('#tDaily').onclick = () => setMode('daily'); $('#tPrac').onclick = () => setMode('practice');
 
 // ── pouring: hold to pour (the stream thickens), tap for a drop ──
 let pour: { i: number; t0: number; last: number; el: HTMLElement; acc: number; long: boolean } | null = null;
@@ -235,15 +234,14 @@ $('#modal').addEventListener('click', (e) => { if ((e.target as HTMLElement).id 
 addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
 const head = (t: string) => `<div class="row"><h2>${t}</h2><button class="x" aria-label="Close">✕</button></div>`;
 function help() {
-  openModal(head('How to brew') + `<ol>
-  <li><b>Three colors a day.</b> Everyone gets the same three. Each was mixed from these five paints, so every one can be matched.</li>
-  <li><b>Pour.</b> Hold a dispenser to pour; the stream thickens the longer you hold. Tap for a single drop. Black and blue are strong — go gently.</li>
-  <li><b>Mix once.</b> Press Mix and watch from above as the paddle stirs everything into one color. There are no retries, so pour with care.</li>
-  <li><b>Score.</b> Each color is scored out of 100 for accuracy, so a full day is out of 300.</li></ol>
-  <p>Paints mix like real pigment, so blue and yellow make green. Each color is scored by how close it looks to the target to the human eye: 100 means you can’t tell them apart. The ΔE number shows the color difference: lower is closer, under 1 is invisible and under 3 is barely noticeable.</p>
-  <button class="btn" id="bGo">Start brewing</button>
-  <h3>About Color Match</h3>
-  <p>A daily color mixing game in your browser. Every day brings three new target colors. Pour red, yellow, blue, white and black paint into the mixing tin, swirl it into one shade and see how close you got. A new puzzle unlocks at midnight your time, and Practice mode lets you mix as many extra colors as you like. No app or account needed. Keys 1–5 pour too.</p>`);
+  openModal(head('How to play') + `<ol>
+  <li><b>Match the color.</b> Each target was mixed from these five paints, so every one can be matched.</li>
+  <li><b>Pour.</b> Hold a paint to pour; the stream thickens the longer you hold. Tap for a single drop. Black and blue are strong — go gently.</li>
+  <li><b>Mix once.</b> Press Mix and watch the paddle stir everything into one color. There are no retries, so pour with care.</li>
+  <li><b>Score.</b> Each mix is scored out of 100 for accuracy. Then try the next color — play as long as you like.</li></ol>
+  <p>Paints mix like real pigment, so blue and yellow make green. 100 means you can’t tell the two colors apart. The ΔE number shows the color difference: lower is closer, under 1 is invisible and under 3 is barely noticeable.</p>
+  <button class="btn" id="bGo">Start mixing</button>
+  <p>Keys 1–5 pour too.</p>`);
   $('#bGo').onclick = closeModal; S.seenHelp = true; save();
 }
 function statsModal() {

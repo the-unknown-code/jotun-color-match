@@ -194,7 +194,7 @@ function placeOverlays() {
   tip.style.left = Math.min(innerWidth - 120, r.x + r.rw * 1.12) + 'px'; tip.style.top = r.y + 'px';
 }
 const emoji = (s: number) => (s <= 10 ? '💀' : s <= 30 ? '🟥' : s <= 50 ? '🟧' : s <= 70 ? '🟨' : s <= 89 ? '🟩' : '🔥');
-const shareText = (ds: Day) => `Jotun Colour Match #${puzzleNo()} ${total(ds)}/300\n` + ds.rounds.map((r) => `${emoji(r.score)} ${r.score}`).join(' ') + `\n${location.origin === 'null' ? '' : location.href.split('#')[0]}`;
+const shareText = (ds: Day) => `Jotun Color Match #${puzzleNo()} ${total(ds)}/300\n` + ds.rounds.map((r) => `${emoji(r.score)} ${r.score}`).join(' ') + `\n${location.origin === 'null' ? '' : location.href.split('#')[0]}`;
 let cdTimer = 0;
 function showDone() {
   const ds = dayState(G.key), st = stats();
@@ -242,8 +242,8 @@ function help() {
   <li><b>Score.</b> Each color is scored out of 100 for accuracy, so a full day is out of 300.</li></ol>
   <p>Paints mix like real pigment, so blue and yellow make green. Each color is scored by how close it looks to the target to the human eye: 100 means you can’t tell them apart. The ΔE number shows the color difference: lower is closer, under 1 is invisible and under 3 is barely noticeable.</p>
   <button class="btn" id="bGo">Start brewing</button>
-  <h3>About Colour Match</h3>
-  <p>A daily colour mixing game in your browser. Every day brings three new target colors. Pour red, yellow, blue, white and black paint into the mixing tin, swirl it into one shade and see how close you got. A new puzzle unlocks at midnight your time, and Practice mode lets you mix as many extra colors as you like. No app or account needed. Keys 1–5 pour too.</p>`);
+  <h3>About Color Match</h3>
+  <p>A daily color mixing game in your browser. Every day brings three new target colors. Pour red, yellow, blue, white and black paint into the mixing tin, swirl it into one shade and see how close you got. A new puzzle unlocks at midnight your time, and Practice mode lets you mix as many extra colors as you like. No app or account needed. Keys 1–5 pour too.</p>`);
   $('#bGo').onclick = closeModal; S.seenHelp = true; save();
 }
 function statsModal() {

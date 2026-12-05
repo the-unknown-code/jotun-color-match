@@ -190,7 +190,7 @@ float openTo(vec3 p, vec3 d, float soft){ // does a ray from inside the tin leav
 vec3 glossy(vec3 alb, vec3 n, vec3 rd, float lit, float amb){
   vec3 r = reflect(rd, n);
   float fr = .04 + .96 * pow(1. - max(dot(n, -rd), 0.), 5.);
-  // key light + a soft fill from the camera side, so a colour reads as itself from the front
+  // key light + a soft fill from the camera side, so a color reads as itself from the front
   return alb * (amb + .45 * lit * max(dot(n, LD), 0.) + .3 * max(dot(n, -rd), 0.)) + fr * env(r) * .6 + lit * 1.4 * pow(max(dot(r, LD), 0.), 90.);
 }
 

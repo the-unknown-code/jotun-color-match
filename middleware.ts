@@ -30,7 +30,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 function loginPage(from: string, error: boolean, status = 401): Response {
   const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
-<title>Colour Match · Sign in</title>
+<title>Color Match · Sign in</title>
 <style>
 *{box-sizing:border-box;margin:0}
 body{min-height:100dvh;display:grid;place-items:center;padding:24px;background:#f3f2ef;color:#031e45;font:16px/1.4 -apple-system,BlinkMacSystemFont,"Inter","Helvetica Neue",Arial,sans-serif}
@@ -45,7 +45,7 @@ button{width:100%;height:48px;margin-top:12px;border:0;border-radius:99px;backgr
 </style></head><body>
 <form method="post" action="${LOGIN_PATH}">
 <div class="bar"></div>
-<h1>Colour Match</h1><p>Enter the password to continue.</p>
+<h1>Color Match</h1><p>Enter the password to continue.</p>
 <input type="hidden" name="from" value="${esc(from)}">
 <input type="password" name="password" placeholder="Password" autocomplete="current-password" autofocus required aria-label="Password">
 ${error ? '<div class="err" role="alert">That password isn’t right.</div>' : ''}

@@ -1,0 +1,8 @@
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+  build: {
+    target: 'es2020',
+    assetsInlineLimit: 0, // keep the logo images as cached files
+  },
+});

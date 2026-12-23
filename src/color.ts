@@ -5,7 +5,7 @@ export type Lab = [number, number, number];
 export type RGB = [number, number, number];
 export type Amounts = [number, number, number, number, number];
 export interface Mix { rgb: RGB; hex: string; lab: Lab; lin: RGB }
-export interface Target extends Mix { recipe: Amounts; name: string }
+export interface Target extends Mix { recipe: Amounts }
 
 export const NW = 16;
 export const WL = Array.from({ length: NW }, (_, i) => 400 + i * 20);
@@ -47,8 +47,8 @@ const xyz2lin = ([X, Y, Z]: number[]): RGB => [
   3.2406 * X - 1.5372 * Y - 0.4986 * Z, -0.9689 * X + 1.8758 * Y + 0.0415 * Z, 0.0557 * X - 0.204 * Y + 1.057 * Z,
 ].map((v) => Math.min(1, Math.max(0, v))) as RGB;
 
-export function rgbToLab(rgb: RGB): Lab {
-  const [r, g, b] = rgb.map((v) => ungam(v / 255));
+export const rgbToLab = (rgb: RGB): Lab => linToLab(rgb.map((v) => ungam(v / 255)) as RGB);
+export function linToLab([r, g, b]: RGB): Lab {
   const X = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047, Y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
   const Z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883;
   const f = (t: number) => (t > 216 / 24389 ? Math.cbrt(t) : (24389 / 27 * t + 16) / 116);
@@ -68,7 +68,7 @@ export function mixPaint(a: number[]): Mix | null {
   }
   const lin = xyz2lin(xyz);
   const rgb = lin.map((v) => Math.round(255 * gam(v))) as RGB;
-  return { rgb, lin, hex: toHex(rgb), lab: rgbToLab(rgb) };
+  return { rgb, lin, hex: toHex(rgb), lab: linToLab(lin) };
 }
 
 // The paint buttons show exactly the color each paint has when poured on its own.
@@ -90,46 +90,12 @@ export function dE00([L1, a1, b1]: Lab, [L2, a2, b2]: Lab): number {
   return Math.sqrt((dL / SL) ** 2 + (dC / SC) ** 2 + (dH / SH) ** 2 + RT * (dC / SC) * (dH / SH));
 }
 
-// ΔE00 → accuracy. 100 only when visually indistinguishable (ΔE ≤ 1).
-export const scoreOf = (e: number) => (e <= 1 ? 100 : Math.max(1, Math.min(99, Math.round(100 * Math.exp(-Math.pow((e - 1) / 26, 1.4))))));
-export const tierOf = (s: number) => (s === 100 ? 5 : s >= 99 ? 4 : s >= 95 ? 3 : s >= 90 ? 2 : s >= 75 ? 1 : 0);
-export const TIER_WORD = ['Keep practicing', 'Close', 'Excellent', 'Superb', 'Practically identical', 'Perfect match'];
-
-// Best single change to the player's own mix ("Needed more Red").
-export function tipOf(you: number[], target: Lab): string {
-  const base = mixPaint(you); if (!base) return '';
-  const d0 = dE00(base.lab, target); if (d0 <= 1) return 'Spot on';
-  const tot = you.reduce((a, b) => a + b, 0);
-  let best = { gain: 0, txt: '' };
-  for (let i = 0; i < 5; i++) for (const sgn of [1, -1]) for (const f of [0.03, 0.1, 0.25, 0.5]) {
-    const t = you.slice(); t[i] = Math.max(0, t[i] + sgn * f * tot); if (t[i] === you[i]) continue;
-    const m = mixPaint(t); if (!m) continue;
-    const g = d0 - dE00(m.lab, target);
-    if (g > best.gain) best = { gain: g, txt: `Needed ${sgn > 0 ? 'more' : 'less'} ${PIG[i].short}` };
-  }
-  return best.txt || 'Very close';
-}
-export function recipeText(t: number[]): string {
-  const tt = t.reduce((a, b) => a + b, 0);
-  const main = t.map((v, i) => ({ v, i })).filter((o) => o.v / tt >= 0.08).sort((a, b) => b.v - a.v);
-  const unit = Math.min(...main.map((o) => o.v));
-  const parts = main.map((o) => { const p = Math.round((o.v / unit) * 2) / 2; return `${p % 1 ? p.toFixed(1) : p} ${PIG[o.i].short}`; });
-  const drops = t.map((v, i) => ({ v, i })).filter((o) => o.v > 0 && o.v / tt < 0.08).map((o) => `a drop of ${PIG[o.i].short}`);
-  return parts.join(' : ') + (drops.length ? ' + ' + drops.join(' + ') : '');
-}
+// ΔE00 → accuracy in percent, to two decimals. Cut, not rounded, so 100.00 is only ever a true match.
+export const scoreOf = (e: number) => (e < 0.2 ? 100 : Math.floor(1e4 * Math.exp(-Math.pow(e / 26, 1.4))) / 100);
 
 // ── deterministic targets ──
 export function hashStr(s: string) { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 export function rng(a: number) { return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-const HUES: [number, ...string[]][] = [[25, 'Crimson', 'Rose', 'Raspberry', 'Cherry'], [50, 'Coral', 'Terracotta', 'Brick', 'Salmon'], [72, 'Apricot', 'Rust', 'Copper', 'Clay'], [92, 'Ochre', 'Honey', 'Amber', 'Mustard'], [112, 'Lemon', 'Straw', 'Butter', 'Saffron'], [140, 'Olive', 'Chartreuse', 'Lime', 'Pear'], [175, 'Fern', 'Moss', 'Sage', 'Jade'], [215, 'Teal', 'Spruce', 'Lagoon', 'Mint'], [255, 'Cerulean', 'Denim', 'Ocean', 'Glacier'], [295, 'Indigo', 'Cobalt', 'Cornflower', 'Navy'], [330, 'Amethyst', 'Plum', 'Violet', 'Lilac'], [361, 'Magenta', 'Orchid', 'Fuchsia', 'Mulberry']];
-function nameOf(lab: Lab, r: () => number) {
-  const [L, a, b] = lab, C = Math.hypot(a, b); let h = (Math.atan2(b, a) * 180) / Math.PI; if (h < 0) h += 360;
-  const pk = <T,>(x: T[]) => x[Math.floor(r() * x.length)];
-  const noun = C < 8 ? pk(['Slate', 'Pebble', 'Ash', 'Graphite', 'Fog']) : pk(HUES.find((x) => h < x[0])!.slice(1) as string[]);
-  const adj = L > 78 ? ['Pale', 'Soft', 'Misty', 'Powder'] : L > 60 ? (C > 35 ? ['Bright', 'Sunlit', 'Vivid', 'Fresh'] : ['Dusty', 'Faded', 'Hazy', 'Gentle'])
-    : L > 40 ? (C > 35 ? ['Rich', 'Bold', 'Lush', 'Velvet'] : ['Muted', 'Smoky', 'Weathered', 'Stony']) : ['Deep', 'Dark', 'Midnight', 'Burnt'];
-  return pk(adj) + ' ' + noun;
-}
 export function makeTarget(seed: string): Target {
   const r = rng(hashStr('paintswirl:' + seed));
   for (let t = 0; t < 80; t++) {
@@ -143,8 +109,21 @@ export function makeTarget(seed: string): Target {
     if (a.reduce((x, y) => x + y) > 110) continue;
     const m = mixPaint(a)!; const C = Math.hypot(m.lab[1], m.lab[2]);
     if (m.lab[0] < 18 || m.lab[0] > 94 || (C < 6 && r() > 0.15)) continue;
-    return { ...m, recipe: a, name: nameOf(m.lab, r) };
+    return { ...m, recipe: a };
   }
   const a: Amounts = [10, 10, 0, 30, 0];
-  return { ...mixPaint(a)!, recipe: a, name: 'Soft Coral' };
+  return { ...mixPaint(a)!, recipe: a };
+}
+
+/** Three clearly different colors for one game; the first needs only two paints. */
+export function makeGame(): Target[] {
+  const out: Target[] = [];
+  for (let n = 0; out.length < 3 && n < 500; n++) {
+    const t = makeTarget('game:' + Math.random()), used = t.recipe.filter((v) => v > 0).length, C = Math.hypot(t.lab[1], t.lab[2]);
+    if (t.lab[0] > 88 || C < 14 || used < 2 || (!out.length && (used !== 2 || t.recipe[4] > 0))) continue;
+    if (n < 400 && out.some((o) => dE00(o.lab, t.lab) < 25)) continue;
+    out.push(t);
+  }
+  while (out.length < 3) out.push(makeTarget('game:' + Math.random()));
+  return out;
 }

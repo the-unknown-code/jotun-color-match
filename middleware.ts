@@ -27,10 +27,15 @@ function readCookie(req: Request, name: string): string {
 const safePath = (p: string | null) => (p && p.startsWith('/') && !p.startsWith('//') ? p : '/');
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-function loginPage(from: string, error: boolean, status = 401): Response {
+// Link previews (WhatsApp, Facebook…) see this page, so it carries the same share card as the game.
+const og = (o: string) => `<meta property="og:type" content="website"><meta property="og:title" content="Jotun Color Match"><meta property="og:description" content="Tuang, aduk, dan cocokkan 3 warna. Berapa skor Anda?"><meta property="og:image" content="${o}/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">`;
+const PUBLIC = new Set(['/og.jpg', '/favicon-32.png', '/apple-touch-icon.png', '/icon-512.png', '/favicon.ico']);
+
+function loginPage(from: string, error: boolean, status = 401, origin = ''): Response {
   const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
-<title>Color Match · Sign in</title>
+<title>Jotun Color Match</title>
+${og(origin)}
 <style>
 *{box-sizing:border-box;margin:0}
 body{min-height:100dvh;display:grid;place-items:center;padding:24px;background:#f3f2ef;color:#031e45;font:16px/1.4 -apple-system,BlinkMacSystemFont,"Inter","Helvetica Neue",Arial,sans-serif}
@@ -75,6 +80,7 @@ export default async function middleware(req: Request): Promise<Response> {
   if (!password) return next();                       // no password configured: public site
 
   const url = new URL(req.url);
+  if (PUBLIC.has(url.pathname)) return next();         // share image and icons stay public
   const token = await digest('colour-match:' + password);
 
   if (url.pathname === LOGIN_PATH && req.method === 'POST') {
@@ -92,9 +98,9 @@ export default async function middleware(req: Request): Promise<Response> {
       });
     }
     await new Promise((r) => setTimeout(r, 600));    // slow down guessing
-    return loginPage(from, true);
+    return loginPage(from, true, 401, url.origin);
   }
 
   if (safeEqual(readCookie(req, COOKIE), token)) return next();
-  return loginPage(url.pathname === LOGIN_PATH ? '/' : url.pathname + url.search, false);
+  return loginPage(url.pathname === LOGIN_PATH ? '/' : url.pathname + url.search, false, 401, url.origin);
 }

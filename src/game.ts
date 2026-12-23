@@ -19,6 +19,13 @@ const pct = (v: number) => (lang() === 'id' ? v.toFixed(2).replace('.', ',') : v
 
 // no pinch zoom: iOS ignores user-scalable=no in the viewport tag, so stop the gestures here (double-tap zoom is off via touch-action)
 for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+// iOS still zooms on a fast double tap: cancel the second tap's default and replay its click (pots use pointer events)
+let lastTouch = 0;
+document.addEventListener('touchend', (e) => {
+  const t = e.target as HTMLElement, quick = e.timeStamp - lastTouch < 350; lastTouch = e.timeStamp;
+  if (!quick || t.closest('input,dialog .steps')) return;
+  e.preventDefault(); const b = t.closest<HTMLElement>('button:not(.pot),a,label'); if (b && !(b as HTMLButtonElement).disabled) b.click();
+}, { passive: false });
 document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 const sound = new Sound(), hap = new Haptics(), reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 try { sound.enabled = localStorage.getItem(KEY) !== 'off'; } catch { /* storage unavailable */ }

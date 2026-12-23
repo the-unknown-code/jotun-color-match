@@ -18,7 +18,8 @@ export default defineConfig(({ mode }) => {
   // Dev: make .env.local (e.g. from `vercel env pull`) visible to api/ranking.ts
   for (const [k, v] of Object.entries(loadEnv(mode, process.cwd(), ['KV_', 'UPSTASH_']))) process.env[k] ??= v;
   return {
-  plugins: [api()],
+  // og:image needs an absolute URL: Vercel provides the production domain at build time
+  plugins: [api(), { name: 'site-url', transformIndexHtml: (h: string) => h.split('__SITE__').join(process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '') }],
   server: { host: true, port: 5173 }, // reachable from phones on the same Wi-Fi
   preview: { host: true, port: 4173 },
   build: {

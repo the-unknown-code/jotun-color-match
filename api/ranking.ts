@@ -1,5 +1,5 @@
 // Ranking API (Vercel Function). GET /api/ranking?id=T2&name=Andrea → top 50 + that player's place.
-// POST /api/ranking {id, name, score} → saves the latest score for that ID + name.
+// POST /api/ranking {id, name, score} → keeps the best score for that ID + name.
 // Storage: Upstash Redis over its REST API (env from the Vercel Marketplace integration).
 // Without those env vars, local dev uses an in-memory store; on Vercel it answers 503.
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -9,7 +9,7 @@ const ID_RE = /^[A-Za-z0-9]{1,16}$/;
 
 type Row = { id: string; name: string; score: number; rank: number };
 type Res = { top: Row[]; me: Row | null };
-// One entry per (ID, name) pair: a new game by the same pair replaces its score.
+// One entry per (ID, name) pair: a new game by the same pair updates it only when the score is higher.
 const key = (id: string, name: string) => JSON.stringify([id, name]);
 const unkey = (k: string) => { const [id, name] = JSON.parse(k) as [string, string]; return { id, name }; };
 interface Store { save(k: string, score: number): Promise<void>; top(k: string | null): Promise<Res>; all(): Promise<(Row & { key: string })[]>; remove(k: string): Promise<void>; clear(): Promise<void>; rename(from: string, to: string): Promise<void>; }
@@ -21,7 +21,7 @@ function redis(): Store {
     return ((await r.json()) as { result: unknown; error?: string }[]).map((x) => { if (x.error) throw new Error(x.error); return x.result; });
   };
   return {
-    async save(k, score) { await pipe([['ZADD', RANK, score, k]]); },
+    async save(k, score) { await pipe([['ZADD', RANK, 'GT', score, k]]); }, // GT: only raise, never lower
     async top(k) {
       const [flat, mr, ms] = (await pipe([['ZREVRANGE', RANK, 0, TOP - 1, 'WITHSCORES'], ['ZREVRANK', RANK, k ?? ''], ['ZSCORE', RANK, k ?? '']])) as [string[], number | null, string | null];
       const top: Row[] = [];
@@ -40,7 +40,7 @@ function memory(): Store {
   const m = (g.__rank ??= new Map());
   const sorted = () => [...m].sort((a, b) => b[1] - a[1]).map(([k, score], i) => ({ ...unkey(k), score, rank: i + 1, k }));
   return {
-    async save(k, score) { m.set(k, score); },
+    async save(k, score) { m.set(k, Math.max(score, m.get(k) ?? -1)); },
     async all() { return sorted().map(({ k, ...r }) => ({ ...r, key: k })); },
     async remove(k) { m.delete(k); },
     async clear() { m.clear(); },

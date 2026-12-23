@@ -13,7 +13,8 @@ const rad = (y: number) => R0 + ((R1 - R0) * y) / H;
 const steel = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.82, 0.83, 0.85), metalness: 1, roughness: 0.2 });
 const gold = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.8, 0.6, 0.29), metalness: 1, roughness: 0.27 });
 const navy = new THREE.MeshPhysicalMaterial({ color: '#0b2a55', roughness: 0.35, clearcoat: 0.5 });
-export const wet = () => new THREE.MeshPhysicalMaterial({ roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.06 });
+// Liquid paint: a small, crisp sheen only, so its true color reads (strong reflections turned thin streams grey)
+export const wet = () => new THREE.MeshPhysicalMaterial({ roughness: 0.2, envMapIntensity: 0.15, specularIntensity: 0.35 });
 
 /** Surface of revolution; u = .5 faces the camera (+z). `shade` darkens vertices (contact, depth). */
 function lathe(prof: [number, number][], seg: number, v?: (y: number) => number, shade?: (r: number, y: number, i: number) => number) {

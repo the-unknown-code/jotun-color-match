@@ -32,6 +32,7 @@ export class Renderer {
   private streamPool = [new StreamMesh(), new StreamMesh()]; private streams: Stream[] = [];
   private dropPool = Array.from({ length: 6 }, () => new THREE.Mesh(new THREE.SphereGeometry(0.0042, 20, 14), wet())); private drops: Drop[] = [];
   private pig = [0, 1, 2, 3, 4].map((i) => { const a = [0, 0, 0, 0, 0]; a[i] = 1; return new THREE.Color().setRGB(...mixPaint(a)!.lin); });
+  private padStart = new THREE.Color(); private padEnd = new THREE.Color();
   private units = 0; private stir: Stir | null = null; private stirDone: (() => void) | null = null; private slide = 0; private ang = 0;
   private view: View = 'pour'; private cam: Cam | null = null;
   private lift = 0; private liftGoal = 0; private drain = 0;
@@ -62,7 +63,7 @@ export class Renderer {
   setView(v: View) { this.view = v; this.idle = 0; }
   pourStart(pig: number) {
     if (this.streams.length > 1) this.land(this.streams.shift()!);
-    const mesh = this.streamPool.find((m) => !this.streams.some((s) => s.mesh === m))!; mesh.mat.color.copy(this.pig[pig]);
+    const mesh = this.streamPool.find((m) => !this.streams.some((s) => s.mesh === m))!; mesh.mat.color.copy(this.pig[pig]); mesh.mat.emissive.copy(this.pig[pig]).multiplyScalar(0.35); // thin and side-lit: lift it to read as the pot color
     this.streams.push({ pig, top: TIP, bot: TIP, vTop: 0, vBot: 0.4, rate: 0.35, released: false, inflight: 0, mesh }); this.useSpout(pig);
   }
   pourRate(r: number) { const s = this.streams.find((x) => !x.released); if (s) { s.rate = r; this.spoutFor = 0.9; } }
@@ -77,7 +78,8 @@ export class Renderer {
   empty() { this.flush(); this.drain = 1; this.idle = 0; }
   mix(amounts: number[], dur: number, done: () => void) {
     this.flush(); const tot = amounts.reduce((a, b) => a + b, 0), lin = mixPaint(amounts)!.lin;
-    this.mineMat.color.setRGB(...lin); this.paddle.wetMat.color.setRGB(...lin); this.roller.nap.color.setRGB(...lin); this.studio.shared.uY.value.setRGB(...lin);
+    this.mineMat.color.setRGB(...lin); this.padEnd.setRGB(...lin); this.padStart.copy(this.pig[amounts.indexOf(Math.max(...amounts))]); this.paddle.wetMat.color.copy(this.padStart); // paddle picks up the mix as it happens, never reveals it early
+    this.roller.nap.color.setRGB(...lin); this.studio.shared.uY.value.setRGB(...lin);
     this.stir = { t: 0, dur, om: 0, fin: amounts.map((v) => v / tot), tip: [0, 0], tipV: [0, 0], on: 0 }; this.stirDone = done; this.slide = 0; this.ang = -0.6;
     this.spoutFor = 0; this.view = 'mix'; this.idle = 0;
   }
@@ -181,6 +183,7 @@ export class Renderer {
     const m = this.stir;
     if (m) {
       m.t += dt; const q = m.t / m.dur, fastIn = this.reduced ? 0.25 : 0.7;
+      const k = clamp((q - 0.12) / 0.7); this.paddle.wetMat.color.lerpColors(this.padStart, this.padEnd, k * k * (3 - 2 * k));
       this.slide = clamp(q < 0.5 ? (m.t - (this.reduced ? 0.1 : 0.55)) / fastIn : (m.dur * 0.9 - m.t) / fastIn); m.on = this.slide;
       m.om = (this.reduced ? 9 : 6) * Math.sin(Math.PI * clamp((q - 0.06) * 1.1)); this.ang += m.om * dt * 0.75;
       const rr = 0.42 + 0.08 * Math.sin(m.t * 2.3), tip: [number, number] = [Math.cos(this.ang) * rr, Math.sin(this.ang) * rr];

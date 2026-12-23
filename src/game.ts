@@ -125,7 +125,7 @@ function showFinal() {
 
 // ── ranking: one row per ID + name, the latest score wins (see api/ranking.ts) ──
 const PID = 'jotun-color-match:id', ID_RE = /^[A-Za-z0-9]{1,16}$/;
-let pid = ''; try { pid = localStorage.getItem(PID) || ''; } catch { /* storage unavailable */ }
+let pid = 'T0'; try { pid = localStorage.getItem(PID) || 'T0'; } catch { /* storage unavailable */ }
 { const q = new URLSearchParams(location.search).get('id'); if (q && ID_RE.test(q)) { pid = q.toUpperCase(); try { localStorage.setItem(PID, pid); } catch { /* storage unavailable */ } } }
 let submitted: Promise<void> = Promise.resolve();
 type Row = { id: string; name: string; score: number; rank: number };

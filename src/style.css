@@ -104,14 +104,17 @@ body:not([data-phase=intro]) #intro,body:not([data-phase=final]) #final{visibili
 .mark{height:27vh;margin-top:9vh;flex:none}
 .frame h1{font-weight:700;font-size:min(14.5vw,9.5vh);line-height:.9;letter-spacing:0;font-weight:600;margin-top:3vh}
 .frame p{font-size:clamp(20px,2.7vh,32px);line-height:1.25;max-width:19em;margin:2vh 0;text-wrap:balance}
-#final .mark{height:17vh;margin-top:12vh}
-#final h2{font-size:clamp(24px,3.6vh,42px);font-weight:600;letter-spacing:0;margin-top:2vh}
-#fScore{font-size:min(21vw,15vh);line-height:1}
-#fWord{font-weight:600;min-height:1.25em;margin:.4vh 0 2vh}
+#final .mark{height:13vh;height:13dvh;margin-top:auto}
+#final h2{font-size:clamp(22px,3.5dvh,44px);font-weight:600;letter-spacing:0;line-height:1.15;margin-top:2dvh;max-width:16em;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#fScore{font-size:min(22vw,14vh);font-size:min(22vw,14dvh);line-height:1;margin-top:.5dvh}
+#final #fWord{font-weight:600;font-size:clamp(18px,2.9dvh,32px);min-height:1.25em;margin:.6dvh 0 3dvh}
 #fRows{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(10px,2vw,24px);width:100%;max-width:680px;margin-bottom:2vh}
-#fRows p{display:flex;height:min(12vh,24vw);margin:0 0 8px;border-radius:16px;overflow:hidden;box-shadow:0 0 0 3px #fff}
+#fRows p{display:flex;height:min(12dvh,22vw);margin:0 0 8px;border-radius:16px;overflow:hidden;box-shadow:0 0 0 3px #fff}
 #fRows i{flex:1}
-.frame .btn.ghost{margin-top:12px;height:52px;min-height:0;font-size:18px;background:transparent;color:var(--navy);box-shadow:inset 0 0 0 2px var(--navy);display:inline-flex;align-items:center;justify-content:center;gap:8px;max-width:560px}
+.fActs{display:grid;grid-template-columns:auto 1fr;gap:10px;width:100%;max-width:560px;margin-top:auto;padding-top:2dvh}
+.fActs .btn{padding:0 16px}
+.fActs .btn{margin:0}
+.frame .btn.ghost{height:auto;min-height:0;padding:0 18px;font-size:18px;background:transparent;color:var(--navy);box-shadow:inset 0 0 0 2px var(--navy);display:inline-flex;align-items:center;justify-content:center;gap:8px;max-width:560px}
 .btn.ghost svg{width:22px;height:22px}
 #rList{list-style:none;margin:0;padding:0 0 16px}
 #rList li{display:grid;grid-template-columns:2.2em 1fr auto;grid-template-rows:auto auto;column-gap:10px;align-items:center;padding:10px 12px;border-radius:14px}
@@ -125,7 +128,7 @@ body:not([data-phase=intro]) #intro,body:not([data-phase=final]) #final{visibili
 #rList .me span{background:#fff!important;color:var(--navy)!important;border-radius:50%;aspect-ratio:1;display:grid;place-items:center;font-size:15px}
 #rList .note,#rList .gap{display:block;text-align:center;background:none!important;opacity:.7;padding:18px}
 #rList .gap{padding:4px}
-#fRows b{font-size:clamp(21px,3vh,34px);letter-spacing:0;font-variant-numeric:lining-nums tabular-nums}
+#fRows b{font-size:clamp(18px,3dvh,34px);letter-spacing:0;font-variant-numeric:lining-nums tabular-nums}
 
 @media (max-width:1279px) and (min-aspect-ratio:1/1){.pair,.dock,.res{width:min(100%,640px);justify-self:center}.pair{height:14vh}.pot i{width:64px}.btn,#bFresh{height:62px}#bFresh{width:62px}#step{font-size:26px}}
 @media (min-width:1280px){

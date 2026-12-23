@@ -2,3 +2,5 @@ node_modules
 dist
 .vercel
 .layout-a-backup/
+.env*.local
+.env*

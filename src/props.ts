@@ -77,7 +77,7 @@ export function makePaint() {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(idx);
   const u = { uA: { value: null as THREE.Texture | null }, uB: { value: null as THREE.Texture | null }, uC: { value: null as THREE.Texture | null }, uLift: { value: 0 }, uScale: { value: 1 },
     uKS: { value: new Float32Array(PIG.flatMap((p) => p.KS)) }, uSW: { value: new Float32Array(SPEC_W) }, uStr: { value: new Float32Array(PIG.map((p) => p.str)) } };
-  const m = wet(); m.transparent = true; m.roughness = 0.28; m.envMapIntensity = 0.88;
+  const m = wet(); m.transparent = true; m.roughness = 0.16; m.envMapIntensity = 0.03; m.clearcoat = 0; m.specularIntensity = 0.2; // low, crisp sheen: the can shows the same color as the wall
   const HGT = `uniform sampler2D uA, uB; uniform float uLift, uScale; varying vec2 vS;
     vec2 su(vec2 p){ float r = length(p), k = ${(1 - 3 / N).toFixed(5)}; if(r > k) p *= k / r; return p * .5 + .5; }
     float ht(vec2 p){ vec2 q = su(p); vec4 a = texture2D(uA, q); return a.x + a.y + a.z + a.w + texture2D(uB, q).x; }`;

@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="id" class="boot">
+<html lang="id" class="boot" data-who="ask">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#d9d6d2">
 <title>Jotun Color Match</title>
-<script>try{var l=localStorage.getItem('jotun-color-match:lang');if(l==='en'){document.documentElement.lang='en';document.documentElement.dataset.lang='en'}}catch(e){}</script>
+<script>try{var d=document.documentElement,l=localStorage.getItem('jotun-color-match:lang');if(l==='en'){d.lang='en';d.dataset.lang='en'}if(localStorage.getItem('jotun-color-match:name'))d.dataset.who='known'}catch(e){}</script>
 <link rel="stylesheet" href="/src/style.css">
 <meta name="description" content="Pour paint, match three colors and get your score.">
 </head>
@@ -39,30 +39,76 @@
 </main>
 
 <section class="label" id="intro">
+ <button class="rankPill bRank" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 20h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="ranking">Peringkat</span></button>
  <div class="frame">
   <img class="mark" src="/src/assets/emblem.png" alt="Jotun">
   <h1 data-i18n="title">Cocokkan<br>3 warna</h1>
+  <p class="hello" id="hello" aria-live="polite"></p>
   <p data-i18n="intro">Tuang cat sampai warnanya terlihat sama. Semakin mirip, semakin tinggi skor Anda.</p>
-  <button id="bStart" class="btn" data-i18n="start">Mulai</button>
+  <form class="who" id="fWho" novalidate>
+   <label for="name" data-i18n="askName">Siapa nama Anda?</label>
+   <input id="name" name="name" type="text" maxlength="30" autocomplete="name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go" data-i18n-ph="namePh" placeholder="Nama Anda" aria-describedby="nameMsg">
+   <span class="msg" id="nameMsg" aria-live="polite"></span>
+  </form>
+  <button id="bStart" class="btn" data-i18n="start" form="fWho" type="submit">Mulai</button>
+  <button class="rename" id="bRename" type="button"></button>
  </div>
 </section>
 
 <section class="label" id="final" aria-live="polite">
  <div class="frame">
   <img class="mark" src="/src/assets/emblem.png" alt="">
-  <h2 data-i18n="final">Skor akhir Anda</h2>
+  <h2 id="fTitle">Skor akhir Anda</h2>
   <strong id="fScore">0.00%</strong>
   <p id="fWord"></p>
   <div id="fRows"></div>
   <button id="bAgain" class="btn" data-i18n="again">Coba lagi</button>
+  <button class="btn ghost bRank" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 20h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="ranking">Peringkat</span></button>
  </div>
 </section>
 
-<dialog id="modal">
+<dialog id="rank">
+ <header><h2 tabindex="-1" autofocus data-i18n="ranking">Peringkat</h2><button class="x" id="bRankX" data-i18n-aria="close" aria-label="Tutup">✕</button></header>
+ <ol id="rList" aria-live="polite"></ol>
+</dialog>
+
+<dialog id="modal" class="how">
  <header><h2 tabindex="-1" autofocus data-i18n="how">Cara bermain</h2><button class="x" id="bClose" data-i18n-aria="close" aria-label="Tutup">✕</button></header>
- <ol data-i18n="steps"><li><b>Tahan satu warna</b> untuk menuang. Ketuk untuk setetes.</li><li><b>Buat warna</b> di kaleng terlihat seperti “Cocokkan ini”.</li><li><b>Tekan Aduk</b> untuk melihat skor Anda.</li></ol>
- <label class="set"><span data-i18n="sound">Suara</span><input type="checkbox" role="switch" id="sSound"></label>
+ <ol class="steps">
+  <li class="st st1">
+   <div class="art"><svg viewBox="0 0 120 90" aria-hidden="true">
+    
+    <rect class="s1-stream" x="80" y="-2" width="5" height="44" rx="2.5" fill="#0051af"/>
+    <g transform="translate(58 38)"><ellipse cx="24.5" cy="5" rx="21" ry="6" fill="#3c4048"/><ellipse class="s1-pool" cx="24.5" cy="5" rx="19" ry="5" fill="#0051af"/>
+     <path d="M3 5v36q0 6 21.5 6T46 41V5" fill="#ffac00"/><path d="M3 5v11q0 6 21.5 6T46 16V5" fill="#e0141d"/><ellipse cx="24.5" cy="5" rx="21.5" ry="6" fill="none" stroke="#c9a24d" stroke-width="2.4"/></g>
+    <g transform="translate(30 48)"><circle class="s1-btn" r="14" fill="#0051af" stroke="#fff" stroke-width="4"/></g>
+    <g class="s1-finger"><path d="M23 -4 V41 a7 7 0 0 0 14 0 V-4 z" fill="#fff" stroke="#031e45" stroke-width="2.6" stroke-linejoin="round"/><path d="M26 38 a4 3.2 0 0 0 8 0" fill="none" stroke="#031e45" stroke-width="1.8" stroke-linecap="round" opacity=".4"/></g>
+   </svg></div>
+   <div><b><span class="n">1</span><span data-i18n="h1">Tahan untuk menuang</span></b><p data-i18n="p1">Tekan dan tahan satu warna. Ketuk untuk setetes.</p></div>
+  </li>
+  <li class="st st2">
+   <div class="art"><svg viewBox="0 0 120 90" aria-hidden="true">
+    
+    <rect x="12" y="18" width="42" height="54" rx="8" fill="#fff"/><rect x="16" y="22" width="34" height="34" rx="5" fill="#e8826a"/><rect x="16" y="61" width="22" height="4" rx="2" fill="#031e45" opacity=".55"/>
+    <circle cx="87" cy="45" r="22" fill="#d9dbe0"/><circle class="s2-paint" cx="87" cy="45" r="18" fill="#0051af"/>
+    <g class="s2-ok"><circle cx="104" cy="25" r="10" fill="#1f9d55"/><path d="M99 25l3.5 3.5L109 22" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></g>
+   </svg></div>
+   <div><b><span class="n">2</span><span data-i18n="h2">Samakan warnanya</span></b><p data-i18n="p2">Campur cat sampai warnanya mirip dengan “Cocokkan ini”.</p></div>
+  </li>
+  <li class="st st3">
+   <div class="art"><svg viewBox="0 0 120 90" aria-hidden="true">
+    
+    <rect x="14" y="14" width="44" height="62" fill="#fff"/>
+    <rect class="s3-a" x="12" y="12" width="17" height="66" fill="#d96a52"/><rect class="s3-b" x="27.5" y="12" width="17" height="66" fill="#d96a52"/><rect class="s3-c" x="43" y="12" width="17" height="66" fill="#d96a52"/>
+    <g class="s3-roll"><rect x="-10" y="-4" width="20" height="8" rx="4" fill="#d96a52" stroke="#031e45" stroke-width="1.6"/><path d="M10 0h4v10h-14v8" fill="none" stroke="#fff" stroke-width="1.8"/><rect x="-2.5" y="17" width="5" height="10" rx="2.5" fill="#031e45"/></g>
+    <text class="s3-score" x="89" y="51" text-anchor="middle" fill="#fff" font-weight="800" font-size="15" data-i18n="demo">87,45%</text>
+   </svg></div>
+   <div><b><span class="n">3</span><span data-i18n="h3">Aduk dan lihat skornya</span></b><p data-i18n="p3">3 warna. Semakin mirip, semakin tinggi skor Anda.</p></div>
+  </li>
+ </ol>
+ <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
  <button class="btn" id="bGot" data-i18n="got">Mengerti</button>
+ <label class="set"><span data-i18n="sound">Suara</span><input type="checkbox" role="switch" id="sSound"></label>
 </dialog>
 <script type="module" src="/src/game.ts"></script>
 </body>

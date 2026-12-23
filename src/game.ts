@@ -13,6 +13,8 @@ type Phase = 'intro' | 'pour' | 'mixing' | 'result' | 'final';
 interface Result { score: number; target: string; yours: string }
 const G = { total: 0, wait: 'mixing' as Key, phase: 'intro' as Phase, targets: [] as Target[], round: 0, amt: [0, 0, 0, 0, 0], results: [] as Result[], poured: false };
 const vol = () => G.amt.reduce((a, b) => a + b, 0);
+/** Big score: whole number large, decimals and % smaller (numbers only, safe as markup). */
+const big = (v: number) => { const [i, d] = v.toFixed(2).split('.'); return `${i}<small>${lang() === 'id' ? ',' : '.'}${d}%</small>`; };
 const pct = (v: number) => (lang() === 'id' ? v.toFixed(2).replace('.', ',') : v.toFixed(2)) + '%';
 
 const sound = new Sound(), hap = new Haptics(), reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -23,9 +25,8 @@ const load = (u: string) => new Promise<HTMLImageElement>((ok, no) => { const i 
 Promise.all([load(emblemUrl), load(wordUrl)]).then(([e, w]) => R?.setBrand(e, w)).catch(() => {});
 
 // ── paints ──
-const HAND = '<svg class="hand" viewBox="0 0 48 60" aria-hidden="true"><path d="M17 33V8a5 5 0 0 1 10 0v17l13 3.6a6 6 0 0 1 4.300 7l-2.600 13.400A10 10 0 0 1 31.900 57H22.500a10 10 0 0 1-8-4L4.600 39.700a4.600 4.600 0 0 1 6.700-6.200z" fill="#fff" stroke="#031e45" stroke-width="3" stroke-linejoin="round"/></svg>';
 const PAINT: Key[] = ['red', 'yellow', 'blue', 'white', 'black'];
-$('#pots').innerHTML = PIG.map((p, i) => `<button class="pot" style="--c:${p.ui}" data-i="${i}"><i></i><b data-i18n="${PAINT[i]}"></b></button>`).join('') + HAND;
+$('#pots').innerHTML = PIG.map((p, i) => `<button class="pot" style="--c:${p.ui}" data-i="${i}"><i></i><b data-i18n="${PAINT[i]}"></b></button>`).join('');
 const pots = [...document.querySelectorAll<HTMLButtonElement>('.pot')], mixBtn = $<HTMLButtonElement>('#bMix'), freshBtn = $<HTMLButtonElement>('#bFresh');
 
 function setPhase(p: Phase) { G.phase = p; document.body.dataset.phase = p; $('#ui').inert = p === 'intro' || p === 'final'; $('#intro').inert = p !== 'intro'; $('#final').inert = p !== 'final'; refresh(); }
@@ -34,7 +35,6 @@ function refresh() {
   const v = vol(), can = G.phase === 'pour', full = v >= CAP - 1e-6;
   text('#step', T(full ? 'full' : v > 0 ? 'more' : 'hold'));
   mixBtn.disabled = freshBtn.disabled = !can || v <= 0; pots.forEach((b) => (b.disabled = !can || full));
-  document.body.classList.toggle('hint', can && !G.poured);
 }
 const showCount = () => text('#count', T('count', G.round + 1, ROUNDS));
 function newGame() { G.targets = makeGame(); G.results = []; G.round = 0; G.poured = false; startRound(); }
@@ -92,7 +92,7 @@ mixBtn.onclick = () => {
   endPour(); const m = mixPaint(G.amt)!, dur = reduced ? 1.8 : 4.6; G.wait = 'mixing'; text('#wait', T('mixing')); setPhase('mixing');
   sound.stir(dur * 0.85); hap.tap([6, 60, 6]);
   if (!R) { finish(m); return; }
-  R.mix(G.amt, dur, () => { const roll = reduced ? 0.9 : 3.5; G.wait = 'painting'; text('#wait', T('painting')); if (!reduced) setTimeout(() => sound.stir(roll - 1), 900); R!.rollOut(roll, () => finish(m)); });
+  R.mix(G.amt, dur, () => { const roll = reduced ? 1.4 : Renderer.ROLL_TIME; G.wait = 'painting'; text('#wait', T('painting')); if (!reduced) setTimeout(() => sound.stir(roll - 1), 900); R!.rollOut(roll, () => finish(m)); });
 };
 const word = (s: number) => T(s >= 100 ? 'w100' : s >= 95 ? 'w95' : s >= 85 ? 'w85' : s >= 70 ? 'w70' : s >= 45 ? 'w45' : 'w0');
 const nextLabel = () => text('#bNext', T(G.round < ROUNDS - 1 ? 'next' : 'seeFinal'));
@@ -103,9 +103,9 @@ function finish(m: Mix) {
 }
 /** Count up to the score, then land it with a small pop. */
 function reveal(sel: string, to: number, done: () => void) {
-  const el = $(sel), end = () => { el.textContent = pct(to); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); done(); };
+  const el = $(sel), end = () => { el.innerHTML = big(to); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); done(); };
   if (reduced) { end(); return; }
-  const t0 = performance.now(), f = (n: number) => { const k = Math.min(1, Math.max(0, n - t0) / 1500); if (k >= 1) { end(); return; } el.textContent = pct(to * (1 - (1 - k) ** 3)); requestAnimationFrame(f); }; el.textContent = pct(0); requestAnimationFrame(f);
+  const t0 = performance.now(), f = (n: number) => { const k = Math.min(1, Math.max(0, n - t0) / 1500); if (k >= 1) { end(); return; } el.innerHTML = big(to * (1 - (1 - k) ** 3)); requestAnimationFrame(f); }; el.innerHTML = big(0); requestAnimationFrame(f);
 }
 $('#bNext').onclick = () => { if (G.phase !== 'result') return; sound.click(); if (G.round < ROUNDS - 1) { G.round++; startRound(); } else showFinal(); };
 
@@ -137,11 +137,12 @@ function relabel() {
   applyStatic(); refresh(); text('#wait', T(G.wait));
   pots.forEach((b, i) => b.setAttribute('aria-label', T('pourAria', T(PAINT[i]))));
   if (G.phase !== 'intro') showCount();
-  if (G.phase === 'result') { const r = G.results[G.results.length - 1]; nextLabel(); $('#rScore').textContent = pct(r.score); if ($('#rWord').textContent) text('#rWord', word(r.score)); }
+  if (G.phase === 'result') { const r = G.results[G.results.length - 1]; nextLabel(); $('#rScore').innerHTML = big(r.score); if ($('#rWord').textContent) text('#rWord', word(r.score)); }
   if (G.phase === 'final') { showFinal(); }
-  document.querySelectorAll<HTMLButtonElement>('.lang button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang())));
+  $('#bLang').dataset.on = lang(); $('#bLang').setAttribute('aria-label', T('langAria'));
   measure();
 }
-document.querySelectorAll<HTMLButtonElement>('.lang button').forEach((b) => (b.onclick = () => { setLang(b.dataset.lang as 'id' | 'en'); relabel(); }));
+$('#bLang').onclick = () => { setLang(lang() === 'id' ? 'en' : 'id'); relabel(); };
+if (new URLSearchParams(location.search).has('debug')) import('./debug').then((d) => d.debug());
 setPhase('intro'); relabel();
 requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('boot')));   // no transitions on first paint

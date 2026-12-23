@@ -9,7 +9,7 @@ const STR = {
     final: 'Skor akhir Anda', again: 'Coba lagi', rowAria: 'Warna {0}: target dan warna Anda',
     f95: 'Mata Anda sangat jeli soal warna!', f85: 'Hebat, mata Anda jeli!', f70: 'Bagus sekali!', f45: 'Kerja bagus!', f0: 'Setiap pelukis berawal dari sini!',
     red: 'Merah', yellow: 'Kuning', blue: 'Biru', white: 'Putih', black: 'Hitam', pourAria: 'Tuang {0}. Tahan untuk menuang, ketuk untuk setetes',
-    help: 'Bantuan', empty: 'Kosongkan kaleng dan ulangi warna ini', close: 'Tutup', how: 'Cara bermain', sound: 'Suara', got: 'Mengerti',
+    help: 'Bantuan', langAria: 'Bahasa: Indonesia. Ketuk untuk English', empty: 'Kosongkan kaleng dan ulangi warna ini', close: 'Tutup', how: 'Cara bermain', sound: 'Suara', got: 'Mengerti',
     steps: '<li><b>Tahan satu warna</b> untuk menuang. Ketuk untuk setetes.</li><li><b>Buat warna</b> di kaleng terlihat seperti “Cocokkan ini”.</li><li><b>Tekan Aduk</b> untuk melihat skor Anda.</li>',
   },
   en: {
@@ -21,7 +21,7 @@ const STR = {
     final: 'Your final score', again: 'Try again', rowAria: 'Color {0}: target and yours',
     f95: 'You have a master’s eye for color!', f85: 'Excellent eye for color!', f70: 'Great eye for color!', f45: 'Good work!', f0: 'Every painter starts somewhere!',
     red: 'Red', yellow: 'Yellow', blue: 'Blue', white: 'White', black: 'Black', pourAria: 'Pour {0}. Hold to pour, tap for a drop',
-    help: 'Help', empty: 'Empty the can and start this color again', close: 'Close', how: 'How to play', sound: 'Sound', got: 'Got it',
+    help: 'Help', langAria: 'Language: English. Tap for Bahasa Indonesia', empty: 'Empty the can and start this color again', close: 'Close', how: 'How to play', sound: 'Sound', got: 'Got it',
     steps: '<li><b>Hold a paint</b> to pour it. Tap for a small drop.</li><li><b>Try to make</b> the color in the can look like “Match this”.</li><li><b>Press Mix</b> to get your score.</li>',
   },
 } as const;

@@ -5,22 +5,23 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#d9d6d2">
 <title>Jotun Color Match</title>
+<script>try{var l=localStorage.getItem('jotun-color-match:lang');if(l==='en'){document.documentElement.lang='en';document.documentElement.dataset.lang='en'}}catch(e){}</script>
 <link rel="stylesheet" href="/src/style.css">
 <meta name="description" content="Pour paint, match three colors and get your score.">
 </head>
 <body data-phase="intro">
-<div class="lang" role="group" aria-label="Bahasa / Language"><button data-lang="id" aria-pressed="true">ID</button><button data-lang="en" aria-pressed="false">EN</button></div>
+<button class="lang" id="bLang" data-on="id" aria-label="Bahasa: Indonesia. Ketuk untuk English"><span data-l="id">ID</span><span data-l="en">EN</span></button>
 <canvas id="cv"></canvas>
 <p id="nogl" hidden>Color Match needs WebGL 2. Try a recent browser, or turn on hardware acceleration.</p>
 
 <main class="ui" id="ui">
  <div class="bar">
   <img class="logo" src="/src/assets/logo.png" alt="Jotun">
-  <button id="bHelp" data-i18n-aria="help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/></svg></button>
+  <button id="bHelp" data-i18n-aria="help" aria-label="Bantuan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/></svg></button>
  </div>
  <div class="head">
-  <div class="pair"><div id="ct"></div><div class="row"><b data-i18n="match">Match this</b><span id="count" aria-live="polite"></span></div></div>
-  <section class="score" aria-live="polite"><span data-i18n="yourScore">Your score</span><strong id="rScore">0.00%</strong><em id="rWord"></em></section>
+  <div class="pair"><div id="ct"></div><div class="row"><b data-i18n="match">Cocokkan ini</b><span id="count" aria-live="polite"></span></div></div>
+  <section class="score" aria-live="polite"><span data-i18n="yourScore">Skor Anda</span><strong id="rScore">0.00%</strong><em id="rWord"></em></section>
  </div>
  <div class="sp"></div>
  <div class="foot">
@@ -28,8 +29,8 @@
    <p id="step"></p>
    <div id="pots"></div>
    <div class="acts">
-    <button id="bFresh" data-i18n-aria="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
-    <button id="bMix" class="btn" data-i18n="mix">Mix</button>
+    <button id="bFresh" data-i18n-aria="empty" aria-label="Kosongkan kaleng dan ulangi warna ini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+    <button id="bMix" class="btn" data-i18n="mix">Aduk</button>
    </div>
   </section>
   <p class="wait" id="wait"></p>
@@ -40,28 +41,28 @@
 <section class="label" id="intro">
  <div class="frame">
   <img class="mark" src="/src/assets/emblem.png" alt="Jotun">
-  <h1 data-i18n="title">Match<br>3 colors</h1>
-  <p data-i18n="intro">Pour paint until your color looks the same. The closer you get, the higher your score.</p>
-  <button id="bStart" class="btn" data-i18n="start">Start</button>
+  <h1 data-i18n="title">Cocokkan<br>3 warna</h1>
+  <p data-i18n="intro">Tuang cat sampai warnanya terlihat sama. Semakin mirip, semakin tinggi skor Anda.</p>
+  <button id="bStart" class="btn" data-i18n="start">Mulai</button>
  </div>
 </section>
 
 <section class="label" id="final" aria-live="polite">
  <div class="frame">
   <img class="mark" src="/src/assets/emblem.png" alt="">
-  <h2 data-i18n="final">Your final score</h2>
+  <h2 data-i18n="final">Skor akhir Anda</h2>
   <strong id="fScore">0.00%</strong>
   <p id="fWord"></p>
   <div id="fRows"></div>
-  <button id="bAgain" class="btn" data-i18n="again">Try again</button>
+  <button id="bAgain" class="btn" data-i18n="again">Coba lagi</button>
  </div>
 </section>
 
 <dialog id="modal">
- <header><h2 tabindex="-1" autofocus data-i18n="how">How to play</h2><button class="x" id="bClose" data-i18n-aria="close">✕</button></header>
- <ol data-i18n="steps"></ol>
- <label class="set"><span data-i18n="sound">Sound</span><input type="checkbox" role="switch" id="sSound"></label>
- <button class="btn" id="bGot" data-i18n="got">Got it</button>
+ <header><h2 tabindex="-1" autofocus data-i18n="how">Cara bermain</h2><button class="x" id="bClose" data-i18n-aria="close" aria-label="Tutup">✕</button></header>
+ <ol data-i18n="steps"><li><b>Tahan satu warna</b> untuk menuang. Ketuk untuk setetes.</li><li><b>Buat warna</b> di kaleng terlihat seperti “Cocokkan ini”.</li><li><b>Tekan Aduk</b> untuk melihat skor Anda.</li></ol>
+ <label class="set"><span data-i18n="sound">Suara</span><input type="checkbox" role="switch" id="sSound"></label>
+ <button class="btn" id="bGot" data-i18n="got">Mengerti</button>
 </dialog>
 <script type="module" src="/src/game.ts"></script>
 </body>

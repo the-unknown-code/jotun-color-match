@@ -83,7 +83,7 @@ export class Renderer {
   }
   /** Roll the mixed color onto the wall in three strokes. */
   rollOut(dur: number, done: () => void) {
-    this.view = 'wall'; this.studio.shared.uProg.value.set(0, 0, 0); this.studio.shared.uFade.value = 0; this.roll = { t: 0, dur, done }; this.leaving = 0;
+    this.view = 'wall'; this.studio.shared.uUp.value.set(-1, -1, -1); this.studio.shared.uDn.value.set(2, 2, 2); this.wetAt = [-1, -1, -1]; this.spinA = 0; this.lastY = NaN; this.studio.shared.uFade.value = 0; this.roll = { t: 0, dur, done }; this.leaving = 0;
     this.liftGoal = Math.max(0, 10.5 - this.units) * LV * U; this.idle = 0;    // the pail reads as full of the new color
   }
   /** Clear the stage for the next color. */
@@ -102,7 +102,7 @@ export class Renderer {
     const r = this.canvas.getBoundingClientRect(); if (!r.width || !r.height) return; this.w = r.width; this.h = r.height;
     const l = innerWidth >= DESKTOP ? LAYOUTS.desktop : LAYOUTS.vertical;
     if (l !== this.layout || !this.cam) {
-      this.layout = l; this.can.position.copy(l.can); this.can.scale.setScalar(l.canScale); this.roller.group.scale.setScalar(l.patch.s / 0.98);
+      this.layout = l; this.can.position.copy(l.can); this.can.scale.setScalar(l.canScale); this.roller.group.scale.setScalar((l.patch.s / 0.98) * 1.25);   // roller as wide as a stroke
       this.studio.relight(l); this.scene.environment = this.studio.reflect(l); this.cam = null;
     }
     let s = Math.min(devicePixelRatio || 1, 2) * this.res; const max = 3.2e6; if (this.w * this.h * s * s > max) s = Math.sqrt(max / (this.w * this.h));
@@ -114,7 +114,7 @@ export class Renderer {
     const a = this.w / this.h, desk = this.layout === LAYOUTS.desktop, k = this.layout.canScale, c = this.layout.can;
     if (this.view === 'wall') {
       if (desk) { const tan = Math.max(0.228, 0.36 / a); return { x: 0, y: 0.77, z: 3.6, pitch: 0, tan, sx: Math.max(0, 0.36 - tan * a), sy: -0.448 + tan }; }
-      const tan = Math.max(0.425, 0.155 / a), p = this.layout.patch, h = p.s / 2, fb = { x: 0, y: 0.89, z: 3.6, pitch: 0, tan, sx: 0, sy: -0.014 - 0.36 * tan };
+      const tan = Math.max(0.425, 0.155 / a), p = this.layout.patch, h = (p.s / 2) * 1.24, fb = { x: 0, y: 0.89, z: 3.6, pitch: 0, tan, sx: 0, sy: -0.014 - 0.36 * tan };
       return this.fit(fb, [...this.canPoints(), ...[[-h, -h], [h, -h], [-h, h], [h, h]].map(([x, y]) => new THREE.Vector3(p.x + x, p.y + y, 0))], this.regions.wall);
     }
     const top = PAIL.H * k, orbit = (deg: number, dist: number, y: number) => { const e = (deg * Math.PI) / 180; return { x: c.x, y: y + Math.sin(e) * dist, z: c.z + Math.cos(e) * dist, pitch: -e }; };
@@ -148,7 +148,7 @@ export class Renderer {
   private tick(now: number) {
     const raw = this.last ? (now - this.last) / 1000 : 0.016, dt = Math.min(0.05, raw); this.last = now;
     if (!this.cam || document.hidden) return;
-    const busy = this.streams.length || this.drops.length || this.stir || this.roll || this.drain > 0 || this.leaving > 0 || this.swap >= 0;
+    const busy = this.streams.length || this.drops.length || this.stir || this.roll || this.drain > 0 || this.leaving > 0 || this.swap >= 0 || this.wetAt.some((t) => t >= 0 && this.wetClock - t < 5);
     if (busy) this.idle = 0; else this.idle += dt;
     if (this.idle > 4) return;                                  // nothing moves: draw nothing
     this.time += dt; this.update(dt);
@@ -204,24 +204,51 @@ export class Renderer {
     }
   }
 
+  /** Roller choreography (box units, 0..1). Times in seconds; the whole run is ROLL_TIME. */
+  private static R = { A: 0.75, U: 0.5, P: 0.08, D: 0.45, H: 0.28, lo: 0.02, hi: 0.9, xs: [0.153, 0.5, 0.847] };
+  static ROLL_TIME = 0.75 + 3 * (0.5 + 0.08 + 0.45) + 2 * 0.28 + 0.35;
+  private wetAt = [-1, -1, -1]; private spinA = 0; private lastY = NaN; private wetClock = 0;
+  private rollPose(t: number) {
+    const C = Renderer.R, col = C.U + C.P + C.D, sine = (x: number) => 0.5 - 0.5 * Math.cos(Math.PI * clamp(x));
+    const up = [-1, -1, -1], dn = [2, 2, 2]; let x = C.xs[0], y = C.lo, lift = 1, lean = 0, i = 0;
+    if (t < C.A) { const k = 1 - (1 - t / C.A) ** 3; return { x: x + (1 - k) * 0.55, y: y - (1 - k) * 0.95, lift: 1 - k, lean: (1 - k) * 0.35, up, dn, i: -1 }; }
+    let u = t - C.A; lift = 0;
+    for (i = 0; i < 3; i++) {
+      if (u < col) {
+        if (u < C.U) { const k = sine(u / C.U); y = C.lo + (C.hi - C.lo) * k; up[i] = y; lean = -0.05; }
+        else if (u < C.U + C.P) { y = C.hi + 0.012 * Math.sin(((u - C.U) / C.P) * Math.PI); up[i] = 2; }
+        else { const k = sine((u - C.U - C.P) / C.D); y = C.hi - (C.hi - C.lo - 0.05) * k; up[i] = 2; dn[i] = y; lean = 0.05; }
+        x = C.xs[i] + 0.01 * Math.sin(u * 7 + i * 2); break;
+      }
+      up[i] = 2; dn[i] = -1; u -= col;
+      if (i < 2 && u < C.H) { const k = sine(u / C.H); x = C.xs[i] + (C.xs[i + 1] - C.xs[i]) * k; y = C.lo - 0.05 + 0.05 * k + 0.07 * Math.sin(Math.PI * k); lift = Math.sin(Math.PI * k); i = i + 0.5; break; }
+      if (i < 2) u -= C.H; else { x = C.xs[2]; y = C.lo - 0.05; lift = clamp(u / 0.35) * 0.3; }
+    }
+    return { x, y, lift, lean, up, dn, i };
+  }
   private updateRoll(dt: number) {
     const sh = this.studio.shared, p = this.layout.patch, R = this.roller.group, r = this.roll;
+    this.wetClock += dt;
+    const wet = this.wetAt.map((t0) => (t0 < 0 ? 0 : Math.exp(-(this.wetClock - t0) / 0.8)));
+    sh.uWet.value.set(wet[0], wet[1], wet[2]);
     if (r) {
-      r.t += dt; const lead = this.reduced ? 0.1 : 0.9, t = Math.max(0, r.t - lead) / (r.dur - lead), seg = clamp(t) * 3, i = Math.min(2, Math.floor(seg)), f = seg - i;
-      const run = ease(clamp(f / 0.86)), hop = i < 2 ? ease(clamp((f - 0.86) / 0.14)) : 0, xs = [0.14, 0.5, 0.86], up = i % 2 === 0, lo = 0.075, hi = 0.875;
-      const y = up ? lo + (hi - lo) * run : hi - (hi - lo) * run, x = xs[i] + (hop ? (xs[i + 1] - xs[i]) * hop : 0);
-      const set = (n: number) => (n < i ? 1.1 : n > i ? -0.1 : n === 0 || n === 2 ? (run > 0.995 ? 1.1 : y) : run > 0.995 ? 1.1 : 1 - y);
-      sh.uFade.value = Math.min(1, r.t / (this.reduced ? 0.1 : 0.45));
-      sh.uProg.value.set(set(0), t > 0 ? set(1) : -0.1, set(2)); if (t <= 0) sh.uProg.value.set(-0.1, -0.1, -0.1);
-      const arrive = this.reduced ? 1 : ease(clamp(r.t / lead)); R.visible = true;
-      R.position.set(p.x + (x - 0.5) * p.s, p.y + (y - 0.5) * p.s - (1 - arrive) * 0.9, (1 - arrive) * 0.35); this.roller.spin.rotation.x = (up ? -1 : 1) * y * p.s / 0.03;
-      sh.uRol.value.set(R.position.x, R.position.y, 0.15 * R.scale.x, arrive);
+      r.t += dt; const sp = this.reduced ? Renderer.ROLL_TIME / r.dur : 1, q = this.rollPose(r.t * sp);
+      sh.uFade.value = Math.min(1, r.t * sp / 0.5);
+      sh.uUp.value.set(q.up[0], q.up[1], q.up[2]); sh.uDn.value.set(q.dn[0], q.dn[1], q.dn[2]);
+      for (let c = 0; c < 3; c++) if (this.wetAt[c] < 0 && q.up[c] > -1) this.wetAt[c] = this.wetClock;
+      R.visible = true;
+      const wy = p.y + (q.y - 0.5) * p.s;
+      R.position.set(p.x + (q.x - 0.5) * p.s, wy, q.lift * 0.09 * p.s / 0.78);
+      R.rotation.set(0, 0, q.lean + 0.03 * Math.sin(r.t * 3.1));
+      if (!Number.isNaN(this.lastY) && q.lift < 0.05) this.spinA -= (wy - this.lastY) / (0.034 * R.scale.x);
+      this.lastY = wy; this.roller.spin.rotation.x = this.spinA;
+      sh.uRol.value.set(R.position.x, R.position.y, 0.15 * R.scale.x, 1 - clamp(q.lift * 1.4));
       this.drips.visible = true; this.drips.scale.y = 0.15 + 0.85 * ease(clamp((r.t - 0.3) / 1.6));
-      if (r.t >= r.dur) { this.roll = null; this.drips.scale.y = 1; r.done(); }
+      if (r.t >= r.dur) { this.roll = null; this.drips.scale.y = 1; sh.uUp.value.set(2, 2, 2); sh.uDn.value.set(-1, -1, -1); r.done(); }
     } else if (this.leaving > 0) {
       this.leaving = Math.max(0, this.leaving - dt * (this.reduced ? 6 : 1.8)); const e = ease(this.leaving);
-      sh.uFade.value = e; sh.uRol.value.w = e; R.position.z = (1 - e) * 0.4; R.position.y += dt * 1.6;
-      if (!this.leaving) { R.visible = false; sh.uFade.value = 0; }
+      sh.uFade.value = e; sh.uRol.value.w = e; R.position.z += dt * 0.5; R.position.x += dt * 0.6; R.position.y += dt * 0.9; R.rotation.z += dt * 0.5;
+      if (!this.leaving) { R.visible = false; sh.uFade.value = 0; this.wetAt = [-1, -1, -1]; }
     }
   }
 

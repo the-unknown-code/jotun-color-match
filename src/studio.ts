@@ -70,13 +70,14 @@ float n1(float x){ float i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); 
 float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + 1.), f.x), f.y); }
 float stroke(vec2 q, float x0, float b, float t, float s){
-  float l = x0 + .003 * n1(q.y * 9. + s) + .0012 * n1(q.y * 90. + s), r = x0 + .40 + .003 * n1(q.y * 8. + s * 3.) + .0012 * n1(q.y * 80. + s * 5.);
+  float l = x0 + .003 * n1(q.y * 9. + s) + .0012 * n1(q.y * 90. + s), r = x0 + .32 + .003 * n1(q.y * 8. + s * 3.) + .0012 * n1(q.y * 80. + s * 5.);
   t += .005 * n1(q.x * 30. + s) + .004 * n1(q.x * 170. + s); b += .005 * n1(q.x * 28. + s * 2.) + .004 * n1(q.x * 160. + s * 7.);
   float e = .0012, m = smoothstep(l - e, l + e, q.x) * smoothstep(r + e, r - e, q.x) * smoothstep(b - e, b + e, q.y) * smoothstep(t + e, t - e, q.y);
   float d = clamp(min(q.y - b, t - q.y) / .045, 0., 1.), k = n2(vec2(q.x * 420., q.y * 42.) + s) * .6 + n2(vec2(q.x * 190., q.y * 20.) + s) * .4;
   return m * smoothstep(-.08, .08, d + k - .62);
 }
-void main(){ gl_FragColor = vec4(stroke(vQ, -.04, -.06, 1.06, 3.), stroke(vQ, .32, -.06, 1.06, 17.), stroke(vQ, .68, -.06, 1.06, 41.), 1.); }`;
+// sheet coordinates: the white box spans .097–.903; every stroke's solid body covers it, the dry ends fall outside
+void main(){ gl_FragColor = vec4(stroke(vQ, .06, .02, .96, 3.), stroke(vQ, .34, .045, .985, 17.), stroke(vQ, .62, .01, .95, 41.), 1.); }`;
 
 const NOISE = `
 float hh(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -84,22 +85,26 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); re
 const SETVS = `varying vec3 vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const SETFS = `
 varying vec3 vP;
-uniform sampler2D uL, uM; uniform vec4 uRect; uniform vec3 uT, uY, uProg; uniform vec4 uPatch, uRol; uniform float uGain, uFade, uShift; uniform bool uWall;
+uniform sampler2D uL, uM; uniform vec4 uRect; uniform vec3 uT, uY, uUp, uDn, uWet; uniform vec4 uPatch, uRol; uniform float uGain, uFade, uShift; uniform bool uWall;
 ${NOISE}
 void main(){
   vec2 q = uWall ? vP.xy : vP.xz;
   vec4 L = texture2D(uL, (q - vec2(uWall ? 0. : uShift, 0.) - uRect.xy) / (uRect.zw - uRect.xy));
-  vec3 alb = uT; float tex = (vn(q * 420.) - .5) * .022 + (vn(q * 23.) - .5) * .012;
+  float wet = 0.; vec3 alb = uT; float tex = (vn(q * 420.) - .5) * .022 + (vn(q * 23.) - .5) * .012;
   if(uWall && uFade > 0.){
-    vec2 g = abs(q - uPatch.xy) - uPatch.z * .5; alb = mix(alb, vec3(.95, .945, .93), smoothstep(.0015, -.0015, max(g.x, g.y)) * uFade);
-    vec2 k = (q - uPatch.xy) / uPatch.z + .5;
-    if(k.x > 0. && k.x < 1. && k.y > 0. && k.y < 1.){
-      vec3 m = texture2D(uM, k).rgb; float e = .012;
-      // strokes run up, down, up
-      m *= vec3(smoothstep(e, -e, k.y - uProg.x), smoothstep(-e, e, k.y - 1. + uProg.y), smoothstep(e, -e, k.y - uProg.z));
-      float c = max(m.r, max(m.g, m.b)) * uFade;
-      alb = mix(alb, uY, c); tex += c * (.010 * (vn(vec2(k.x * 260., k.y * 14.)) - .5));
-      
+    vec2 g = abs(q - uPatch.xy) - uPatch.z * .5; alb = mix(alb, vec3(.95, .945, .93), smoothstep(0., -.003, max(g.x, g.y)) * uFade);   // white stays strictly inside the box
+    vec2 k = (q - uPatch.xy) / uPatch.z + .5, ks = (k + .12) / 1.24;   // box → stroke sheet
+    if(ks.x > 0. && ks.x < 1. && ks.y > 0. && ks.y < 1.){
+      vec3 m = texture2D(uM, ks).rgb; float e = .018;
+      // each column is rolled twice: up first, leaving a thin streaky coat, then down, covering it fully
+      vec2 sq = vec2(ks.x * 230., ks.y * 15.);
+      vec3 thin = mix(vec3(.72), vec3(1), smoothstep(.2, .45, vec3(vn(sq + 3.), vn(sq + 17.), vn(sq + 41.))));
+      vec3 cov = m * max(smoothstep(e, -e, k.y - uUp) * thin, smoothstep(-e, e, k.y - uDn)) * uFade;
+      float c = max(cov.r, max(cov.g, cov.b));
+      alb = mix(alb, uY, c);
+      // roller texture: fine stipple from the nap, faint streaks along the stroke
+      tex += c * ((vn(ks * 1100.) - .5) * .045 + (vn(vec2(ks.x * 340., ks.y * 8.)) - .5) * .024);
+      wet = max(cov.r * uWet.x, max(cov.g * uWet.y, cov.b * uWet.z)) * (vn(vec2(ks.x * 160., ks.y * 5.)) - .35);
     }
   }
   vec3 E = L.rgb * uGain + L.a * .5;
@@ -111,7 +116,7 @@ void main(){
     vec2 d = abs(q - uRol.xy - vec2(.035, -.04)) - vec2(uRol.z, .022); float s = length(max(d, 0.)) + min(max(d.x, d.y), 0.);
     E *= 1. - uRol.w * .34 * smoothstep(.055, -.02, s);
   }
-  vec3 col = alb * E * (1. + tex);
+  vec3 col = alb * E * (1. + tex) + wet * .07;   // fresh paint glistens, then dries
   gl_FragColor = vec4(col, 1.);
   #include <colorspace_fragment>
   gl_FragColor.rgb += (hh(gl_FragCoord.xy * .713) - .5) / 255.;
@@ -120,7 +125,7 @@ void main(){
 export class Studio {
   group = new THREE.Group();
   env: THREE.Texture | null = null;
-  readonly shared = { uT: { value: new THREE.Color(0.7, 0.68, 0.65) }, uY: { value: new THREE.Color() }, uProg: { value: new THREE.Vector3() }, uRol: { value: new THREE.Vector4(0, 0, 0, 0) }, uFade: { value: 0 }, uPatch: { value: new THREE.Vector4() }, uGain: { value: 1.05 }, uShift: { value: 0 }, uM: { value: null as THREE.Texture | null } };
+  readonly shared = { uT: { value: new THREE.Color(0.7, 0.68, 0.65) }, uY: { value: new THREE.Color() }, uUp: { value: new THREE.Vector3(-1, -1, -1) }, uDn: { value: new THREE.Vector3(2, 2, 2) }, uWet: { value: new THREE.Vector3() }, uRol: { value: new THREE.Vector4(0, 0, 0, 0) }, uFade: { value: 0 }, uPatch: { value: new THREE.Vector4() }, uGain: { value: 1.05 }, uShift: { value: 0 }, uM: { value: null as THREE.Texture | null } };
   private wall: THREE.ShaderMaterial; private table: THREE.ShaderMaterial;
   private rtW: THREE.WebGLRenderTarget; private rtT: THREE.WebGLRenderTarget; private envRT: THREE.WebGLRenderTarget | null = null;
   private pmrem: THREE.PMREMGenerator; private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);

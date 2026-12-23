@@ -7,8 +7,8 @@ const api = (): Plugin => ({
     server.middlewares.use('/api/ranking', async (req, res) => {
       const mod = await server.ssrLoadModule('/api/ranking.ts');
       const chunks: Buffer[] = []; for await (const c of req) chunks.push(c as Buffer);
-      const handler = req.method === 'POST' ? mod.POST : mod.GET;
-      const r: Response = await handler(new Request('http://local' + req.originalUrl, { method: req.method, headers: { 'content-type': 'application/json' }, body: req.method === 'POST' ? Buffer.concat(chunks) : undefined }));
+      const handler = req.method === 'POST' ? mod.POST : req.method === 'PUT' ? mod.PUT : mod.GET;
+      const r: Response = await handler(new Request('http://local' + req.originalUrl, { method: req.method, headers: { 'content-type': 'application/json', 'x-admin': String(req.headers['x-admin'] ?? '') }, body: req.method !== 'GET' ? Buffer.concat(chunks) : undefined }));
       res.statusCode = r.status; res.setHeader('content-type', 'application/json'); res.end(await r.text());
     });
   },
@@ -16,7 +16,7 @@ const api = (): Plugin => ({
 
 export default defineConfig(({ mode }) => {
   // Dev: make .env.local (e.g. from `vercel env pull`) visible to api/ranking.ts
-  for (const [k, v] of Object.entries(loadEnv(mode, process.cwd(), ['KV_', 'UPSTASH_']))) process.env[k] ??= v;
+  for (const [k, v] of Object.entries(loadEnv(mode, process.cwd(), ['KV_', 'UPSTASH_', 'ADMIN_']))) process.env[k] ??= v;
   return {
   // og:image needs an absolute URL: Vercel provides the production domain at build time
   plugins: [api(), { name: 'site-url', transformIndexHtml: (h: string) => h.split('__SITE__').join(process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '') }],

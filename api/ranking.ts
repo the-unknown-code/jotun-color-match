@@ -12,7 +12,7 @@ type Res = { top: Row[]; me: Row | null };
 // One entry per (ID, name) pair: a new game by the same pair replaces its score.
 const key = (id: string, name: string) => JSON.stringify([id, name]);
 const unkey = (k: string) => { const [id, name] = JSON.parse(k) as [string, string]; return { id, name }; };
-interface Store { save(k: string, score: number): Promise<void>; top(k: string | null): Promise<Res>; }
+interface Store { save(k: string, score: number): Promise<void>; top(k: string | null): Promise<Res>; all(): Promise<(Row & { key: string })[]>; remove(k: string): Promise<void>; clear(): Promise<void>; rename(from: string, to: string): Promise<void>; }
 
 function redis(): Store {
   const pipe = async (cmds: (string | number)[][]) => {
@@ -28,6 +28,11 @@ function redis(): Store {
       for (let i = 0; i < flat.length; i += 2) top.push({ ...unkey(flat[i]), score: +flat[i + 1], rank: i / 2 + 1 });
       return { top, me: k && mr !== null && ms !== null ? { ...unkey(k), score: +ms, rank: mr + 1 } : null };
     },
+    async all() { const [flat] = (await pipe([['ZREVRANGE', RANK, 0, -1, 'WITHSCORES']])) as [string[]]; const out = []; for (let i = 0; i < flat.length; i += 2) out.push({ ...unkey(flat[i]), key: flat[i], score: +flat[i + 1], rank: i / 2 + 1 }); return out; },
+    async remove(k) { await pipe([['ZREM', RANK, k]]); },
+    async clear() { await pipe([['DEL', RANK]]); },
+    // if the new ID + name already has a score, the higher one is kept
+    async rename(from, to) { const [sc] = (await pipe([['ZSCORE', RANK, from]])) as [string | null]; if (sc === null || from === to) return; await pipe([['ZREM', RANK, from], ['ZADD', RANK, 'GT', sc, to]]); },
   };
 }
 function memory(): Store {
@@ -36,6 +41,10 @@ function memory(): Store {
   const sorted = () => [...m].sort((a, b) => b[1] - a[1]).map(([k, score], i) => ({ ...unkey(k), score, rank: i + 1, k }));
   return {
     async save(k, score) { m.set(k, score); },
+    async all() { return sorted().map(({ k, ...r }) => ({ ...r, key: k })); },
+    async remove(k) { m.delete(k); },
+    async clear() { m.clear(); },
+    async rename(from, to) { const sc = m.get(from); if (sc === undefined || from === to) return; m.delete(from); m.set(to, Math.max(sc, m.get(to) ?? -1)); },
     async top(k) { const s = sorted(), strip = ({ k: _, ...r }: Row & { k: string }) => r; const me = s.find((r) => r.k === k); return { top: s.slice(0, TOP).map(strip), me: me ? strip(me) : null }; },
   };
 }
@@ -62,4 +71,26 @@ export async function POST(req: Request) {
   if (!okName(name)) return json({ error: 'bad name' }, 400);
   if (!(score >= 0 && score <= 100)) return json({ error: 'bad score' }, 400);
   try { await s.save(key(id, name), score); return json({ ok: true }); } catch (e) { console.error(e); return json({ error: 'storage error' }, 502); }
+}
+
+// ── admin: list everything, delete one row, or reset. Needs the ADMIN_PASSWORD env var
+// (local dev without it: password "admin"). Used by /admin.
+const adminOk = (req: Request) => {
+  const pw = process.env.ADMIN_PASSWORD || (process.env.VERCEL ? '' : 'admin');
+  return !!pw && req.headers.get('x-admin') === pw;
+};
+export async function PUT(req: Request) {
+  if (!adminOk(req)) return json({ error: 'wrong password' }, 401);
+  const s = store(); if (!s) return json({ error: 'storage not configured' }, 503);
+  let b: { action?: string; key?: string; name?: string } = {};
+  try { b = await req.json(); } catch { /* list */ }
+  try {
+    if (b.action === 'remove' && typeof b.key === 'string') await s.remove(b.key);
+    else if (b.action === 'clear') await s.clear();
+    else if (b.action === 'rename' && typeof b.key === 'string') {
+      const name = cleanName(b.name); if (!okName(name)) return json({ error: 'Name: letters and spaces only, at least 2 letters, max 30' }, 400);
+      await s.rename(b.key, key(unkey(b.key).id, name));
+    }
+    return json({ rows: await s.all() });
+  } catch (e) { console.error(e); return json({ error: 'storage error' }, 502); }
 }

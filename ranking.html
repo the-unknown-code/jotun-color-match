@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Peringkat · Jotun Color Match</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="stylesheet" href="/src/board.css">
+</head>
+<body class="board">
+<canvas id="scene" aria-hidden="true"></canvas>
+<img id="logo" src="/src/assets/jotun-logo.webp" alt="Jotun" width="649" height="188">
+<img id="title" src="/src/assets/ranking-title.webp" alt="Color Match Ranking">
+<section id="hero" aria-live="polite">
+  <div class="glow"></div>
+  <div class="card">
+    <div class="medal"><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M4 36 8 8l14 14L32 2l10 20L56 8l4 28z"/></svg><b>1</b></div>
+    <div class="who"><b class="nm"></b><span class="id"></span></div>
+    <strong class="sc num gold"></strong>
+    <i class="shine"></i>
+  </div>
+</section>
+<main id="list" aria-live="polite"></main>
+<p id="empty">Menunggu pemain pertama…</p>
+<script type="module" src="/src/board.ts"></script>
+</body>
+</html>

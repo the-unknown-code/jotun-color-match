@@ -4,8 +4,11 @@ import { defineConfig, loadEnv, type Plugin } from 'vite';
 const api = (): Plugin => ({
   name: 'local-api',
   configureServer(server) {
-    server.middlewares.use('/api/ranking', async (req, res) => {
-      const mod = await server.ssrLoadModule('/api/ranking.ts');
+    // event board pages, as vercel.json rewrites them
+    server.middlewares.use((req, _res, next) => { const u = req.url?.split('?')[0]; if (u === '/ranking' || u === '/ranking/') req.url = '/ranking.html'; next(); });
+    server.middlewares.use(async (req, res, next) => {
+      const m = req.url?.match(/^\/api\/(ranking)(\?|$)/); if (!m) return next();
+      const mod = await server.ssrLoadModule(`/api/${m[1]}.ts`);
       const chunks: Buffer[] = []; for await (const c of req) chunks.push(c as Buffer);
       const handler = req.method === 'POST' ? mod.POST : req.method === 'PUT' ? mod.PUT : mod.GET;
       const r: Response = await handler(new Request('http://local' + req.originalUrl, { method: req.method, headers: { 'content-type': 'application/json', 'x-admin': String(req.headers['x-admin'] ?? '') }, body: req.method !== 'GET' ? Buffer.concat(chunks) : undefined }));
@@ -23,6 +26,7 @@ export default defineConfig(({ mode }) => {
   server: { host: true, port: 5173 }, // reachable from phones on the same Wi-Fi
   preview: { host: true, port: 4173 },
   build: {
+    rollupOptions: { input: { main: 'index.html', ranking: 'ranking.html'} },
     target: 'es2020',
     assetsInlineLimit: 0, // keep the logo images as cached files
     chunkSizeWarningLimit: 700, // three.js

@@ -1,4 +1,4 @@
-import { PIG, mixPaint, dE00, scoreOf, makeGame, type Target, type Mix } from './color';
+import { PIG, mixPaint, matchDE, scoreOf, makeGame, type Target, type Mix } from './color';
 import { Renderer, CAP } from './renderer';
 import { Sound, Haptics } from './audio';
 import { T, lang, setLang, applyStatic, type Key } from './i18n';
@@ -107,7 +107,7 @@ mixBtn.onclick = () => {
 const word = (s: number) => T(s >= 100 ? 'w100' : s >= 95 ? 'w95' : s >= 85 ? 'w85' : s >= 70 ? 'w70' : s >= 45 ? 'w45' : 'w0');
 const nextLabel = () => text('#bNext', T(G.round < ROUNDS - 1 ? 'next' : 'seeFinal'));
 function finish(m: Mix) {
-  const t = G.targets[G.round], score = scoreOf(dE00(m.lab, t.lab));
+  const t = G.targets[G.round], score = scoreOf(matchDE(t.lab, m.lab));
   G.results.push({ score, target: t.hex, yours: m.hex }); nextLabel(); text('#rWord', '');
   setPhase('result'); reveal('#rScore', score, () => { text('#rWord', word(score)); sound.chime(score); hap.tap(score >= 95 ? [10, 50, 10, 50, 20] : [12]); });
 }

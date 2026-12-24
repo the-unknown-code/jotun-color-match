@@ -90,6 +90,16 @@ export function dE00([L1, a1, b1]: Lab, [L2, a2, b2]: Lab): number {
   return Math.sqrt((dL / SL) ** 2 + (dC / SC) ** 2 + (dH / SH) ** 2 + RT * (dC / SC) * (dH / SH));
 }
 
+// The difference used for the score. CIEDE2000, except lightness: CIEDE2000 forgives lightness
+// differences in dark and light colors, but on a painted wall a shade darker or lighter is what
+// people notice first. So lightness counts in full, and a little more than hue and chroma.
+export const LIGHTNESS_WEIGHT = 1.3;
+export function matchDE(target: Lab, mine: Lab): number {
+  const e = dE00(target, mine), Lm = (target[0] + mine[0]) / 2, dL = mine[0] - target[0];
+  const SL = 1 + (0.015 * (Lm - 50) ** 2) / Math.sqrt(20 + (Lm - 50) ** 2);
+  return Math.sqrt(Math.max(0, e * e - (dL / SL) ** 2 + (dL * LIGHTNESS_WEIGHT) ** 2));
+}
+
 // ΔE00 → accuracy in percent, to two decimals. Cut, not rounded, so 100.00 is only ever a true match.
 export const scoreOf = (e: number) => (e < 0.2 ? 100 : Math.floor(1e4 * Math.exp(-Math.pow(e / 26, 1.4))) / 100);
 

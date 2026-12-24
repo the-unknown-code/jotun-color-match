@@ -68,6 +68,9 @@ body{font:600 16px/1.15 "Plus Jakarta Sans",Arial,sans-serif;background:var(--bg
 
 #empty{position:fixed;left:0;right:0;top:60vh;text-align:center;font-size:3vh;font-weight:600;color:var(--gold);opacity:0;transition:opacity .8s}
 .show.none #empty{opacity:.85}
+/* same name at the same table: (1), (2)… */
+.dup{font-size:.5em;font-weight:700;margin-left:.15em;vertical-align:super;line-height:0;color:var(--gold);opacity:.9;animation:fadeIn .6s .4s both}
+@keyframes fadeIn{from{opacity:0}}
 /* names: letters rise in one after another */
 .ch{display:inline-block;white-space:pre;animation:chIn .7s var(--ease) both;animation-delay:calc(var(--d0,0s) + var(--i) * 28ms)}
 @keyframes chIn{from{opacity:0;transform:translateY(.55em) rotate(6deg);filter:blur(.25em)}}

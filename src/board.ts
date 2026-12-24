@@ -1,6 +1,6 @@
 // LED ranking: the title forms out of the gold pigment, rises to the top, then the live
 // ranking from /api/ranking appears: first place big in the centre, places 2–31 below.
-type Row = { id: string; name: string; score: number; rank: number };
+type Row = { id: string; name: string; score: number; rank: number; dup?: number };
 
 const SHOWN = 31, POLL = 3000;
 const body = document.body;
@@ -43,7 +43,8 @@ function showHero(r: Row | undefined, first: boolean) {
   if (!r) { heroKey = ''; return; }
   const sc = hero.querySelector<HTMLElement>('.sc')!;
   const fill = () => {
-    spell(hero.querySelector('.nm')!, r.name, first ? 0.5 : 0.1);
+    spell(hero.querySelector('.nm')!, r.name.toUpperCase(), first ? 0.5 : 0.1);
+    markDup(hero, r);
     hero.querySelector('.id')!.textContent = r.id;
   };
   if (key(r) !== heroKey) {
@@ -71,7 +72,7 @@ function showRows(rs: Row[], first: boolean) {
       // first reveal: a wave down each column; later arrivals come in on their own
       const d = first ? (i % 10) * 0.07 + Math.floor(i / 10) * 0.18 : 0;
       el.style.setProperty('--d', `${d}s`);
-      spell(el.querySelector('.nm')!, r.name, d + 0.25);
+      spell(el.querySelector('.nm')!, r.name.toUpperCase(), d + 0.25);
       countTo(el.querySelector<HTMLElement>('.sc')!, 0, r.score, 1300, d + 0.2);
       el.addEventListener('animationend', (e) => { if (e.animationName === 'rowIn') el.classList.remove('in'); });
       list.append(el);
@@ -83,6 +84,7 @@ function showRows(rs: Row[], first: boolean) {
     el.style.setProperty('--r', String(i % 10));
     el.dataset.p = String(r.rank);
     el.querySelector('.pl')!.textContent = String(r.rank);
+    markDup(el, r);
     if (item.score !== r.score || (!first && item.slot > i)) {
       countTo(el.querySelector<HTMLElement>('.sc')!, item.score, r.score);
       el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
@@ -96,16 +98,30 @@ function showRows(rs: Row[], first: boolean) {
   for (const [k, item] of rows) if (!seen.has(k)) { item.el.classList.add('out'); rows.delete(k); setTimeout(() => item.el.remove(), 700); }
 }
 
+// small (1), (2) after a repeated name; updated in place, the name itself is not spelled again
+function markDup(el: Element, r: Row | undefined) {
+  const nm = el.querySelector('.nm'); if (!nm) return;
+  let sup = nm.querySelector('sup');
+  if (!r?.dup) { sup?.remove(); return; }
+  if (!sup) { sup = document.createElement('sup'); sup.className = 'dup'; nm.append(sup); }
+  sup.textContent = `(${r.dup})`;
+}
+
 let started = false;
 async function refresh() {
   try {
     const r = await fetch('/api/ranking', { cache: 'no-store' });
     if (!r.ok) throw new Error(String(r.status));
     const top = ((await r.json()).top as Row[]).slice(0, SHOWN);
+    // Names show in capitals, so "Budi" and "budi" at the same table look alike: number them (1), (2)… in ranking order
+    const seen = new Map<string, Row[]>();
+    for (const x of top) { const g = `${x.id}|${x.name.toUpperCase()}`; seen.set(g, [...(seen.get(g) || []), x]); }
+    for (const g of seen.values()) g.forEach((x, i) => (x.dup = g.length > 1 ? i + 1 : 0));
     const first = !started; started = true;
     body.classList.toggle('none', !top.length);
     showHero(top[0], first);
     showRows(top.slice(1), first);
+    markDup(hero, top[0]);
   } catch (e) { console.warn('ranking', e); }
 }
 

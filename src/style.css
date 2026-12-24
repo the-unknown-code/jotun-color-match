@@ -129,6 +129,7 @@ body:not([data-phase=intro]) #intro,body:not([data-phase=final]) #final{visibili
 #rList .me span{background:#fff!important;color:var(--navy)!important;border-radius:50%;aspect-ratio:1;display:grid;place-items:center;font-size:15px}
 #rList .note,#rList .gap{display:block;text-align:center;background:none!important;opacity:.7;padding:18px}
 #rList .gap{padding:4px}
+#rList sup{font-size:.55em;font-weight:700;margin-left:.15em;line-height:0;opacity:.75}
 #fRows b{font-size:clamp(15px,2.3dvh,26px);letter-spacing:0;font-variant-numeric:lining-nums tabular-nums}
 
 @media (max-width:1279px) and (min-aspect-ratio:1/1){.pair,.dock,.res{width:min(100%,640px);justify-self:center}.pair{height:14vh}.pot i{width:64px}.btn,#bFresh{height:62px}#bFresh{width:62px}#step{font-size:26px}}

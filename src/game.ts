@@ -138,7 +138,8 @@ let submitted: Promise<void> = Promise.resolve();
 type Row = { id: string; name: string; score: number; rank: number };
 const rankDlg = $<HTMLDialogElement>('#rank'), rList = $('#rList');
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const row = (r: Row, me: boolean) => `<li${me ? ' class="me"' : ''}><span>${r.rank}</span><b>${esc(r.name)}</b><em>${esc(r.id)}</em><strong>${pct(r.score)}</strong></li>`;
+// Names in capitals; the same name at the same table gets a small (1), (2)… in ranking order
+const row = (r: Row, me: boolean, dup = 0) => `<li${me ? ' class="me"' : ''}><span>${r.rank}</span><b>${esc(r.name.toUpperCase())}${dup ? `<sup>(${dup})</sup>` : ''}</b><em>${esc(r.id)}</em><strong>${pct(r.score)}</strong></li>`;
 async function openRank() {
   rList.innerHTML = `<li class="note">${T('rankLoad')}</li>`; rankDlg.showModal();
   try {
@@ -147,7 +148,10 @@ async function openRank() {
     const r = await fetch('/api/ranking?' + q); if (!r.ok) throw new Error(String(r.status));
     const { top, me } = (await r.json()) as { top: Row[]; me: Row | null };
     const isMe = (x: Row) => !!me && x.id === me.id && x.name === me.name;
-    rList.innerHTML = top.length ? top.map((x) => row(x, isMe(x))).join('') + (me && me.rank > top.length ? `<li class="gap">…</li>${row(me, true)}` : '') : `<li class="note">${T('rankEmpty')}</li>`;
+    const all = me && me.rank > top.length ? [...top, me] : top, groups = new Map<string, Row[]>();
+    for (const x of all) { const g = `${x.id}|${x.name.toUpperCase()}`; groups.set(g, [...(groups.get(g) || []), x]); }
+    const dup = (x: Row) => { const g = groups.get(`${x.id}|${x.name.toUpperCase()}`)!; return g.length > 1 ? g.indexOf(x) + 1 : 0; };
+    rList.innerHTML = top.length ? top.map((x) => row(x, isMe(x), dup(x))).join('') + (me && me.rank > top.length ? `<li class="gap">…</li>${row(me, true, dup(me))}` : '') : `<li class="note">${T('rankEmpty')}</li>`;
     rList.querySelector('.me')?.scrollIntoView({ block: 'center' });
   } catch (e) { console.error(e); rList.innerHTML = `<li class="note">${T('rankErr')}</li>`; }
 }
